@@ -9,7 +9,7 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
-import { db, now } from '../db';
+import { db, now, dateKey } from '../db';
 import { asyncHandler, parse, HttpError } from '../http';
 import { requireAuth, requireRole, type AuthedRequest } from '../auth';
 
@@ -52,12 +52,50 @@ function upstreamUrl(base: string): string {
   return /chat\/completions$/.test(b) ? b : `${b}/chat/completions`;
 }
 
+/* ══════════ 每人每天的次数上限 ══════════
+ * 原来队员被整条 403 拦在外面，理由是「烧钱的接口不放给只读端」。
+ * 队员端上线后这个理由变成了「队员根本用不了 AI」——功能等于没有。
+ * 折中：放开角色，改用配额。20 次/人/天对正常提问（一天问两三次）绰绰有余，
+ * 对「拿它当 ChatGPT 写作业」是硬墙。
+ *
+ * 内存计数，重启清零。为什么不上 redis：一台小服务器、一个队 20 人，
+ * 重启带来的最坏结果是当天额度重置一次，损失可忽略。
+ */
+const AI_DAILY_LIMIT = 20;
+const quota = new Map<string, { day: string; n: number }>();
+
+function today(): string {
+  return dateKey(new Date());
+}
+
+function guardQuota(teamId: string, userId: string): void {
+  const day = today();
+  const k = `${teamId}|${userId}|${day}`;
+
+  // 顺手清理隔天的记账，否则 Map 会随用户数一直长
+  if (quota.size > 500) {
+    for (const key of quota.keys()) {
+      if (!key.endsWith(`|${day}`)) quota.delete(key);
+    }
+  }
+
+  const cur = quota.get(k) || { day, n: 0 };
+  if (cur.n >= AI_DAILY_LIMIT) {
+    throw new HttpError(429, `今天已经问了 ${AI_DAILY_LIMIT} 次，明天再来`, 'quota_exceeded');
+  }
+  cur.n += 1;
+  quota.set(k, cur);
+}
+
 router.post(
   '/chat',
   requireAuth,
-  requireRole('admin', 'coach'),
+  // r40：队员端也放行。AI 对话本身不写任何业务数据，Key 由球队统一配置
+  // （存在 team_settings.ai，队员拿不到明文），所以放开给 player 不会造成越权写。
+  // 烧钱的问题由 guardQuota 的每日限额兜底，不再靠角色拦。
   asyncHandler(async (req, res) => {
     const r = req as unknown as AuthedRequest;
+    guardQuota(r.teamId, r.user.id);
     const b = parse(chatSchema, req.body);
     const ai = rawAi(r.teamId);
     if (!ai) throw new HttpError(400, '球队还没配置 AI（先在 AI 页保存 API Key）', 'no_ai_config');

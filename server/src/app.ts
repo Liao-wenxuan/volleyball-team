@@ -25,6 +25,9 @@ import importRoutes from './routes/import';
 import meRoutes from './routes/me';
 import syncRoutes from './routes/sync';
 import aiRoutes from './routes/ai';
+import announcementRoutes from './routes/announcements';
+import leaveRoutes from './routes/leave';
+import evaluationRoutes from './routes/evaluations';
 
 export function createApp(): express.Express {
   const app = express();
@@ -57,6 +60,10 @@ export function createApp(): express.Express {
   app.use('/api/me', meRoutes);
   app.use('/api/sync', syncRoutes);
   app.use('/api/ai', aiRoutes);
+  // 队员端小程序（r40）：通知 / 请假审批 / 多人评价
+  app.use('/api/announcements', announcementRoutes);
+  app.use('/api/leave', leaveRoutes);
+  app.use('/api/evaluations', evaluationRoutes);
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, '接口不存在', 'not_found')));
 

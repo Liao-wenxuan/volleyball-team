@@ -52,6 +52,37 @@ vb.bscjs.top {
 	}
 }
 
+# 队员端 H5/PWA（uni-app 编译产物），独立子域。
+# /api/* 在同域下反代到后端 → 前端用相对路径请求，零 CORS。
+# 静态资源 immutable；index.html / sw.js / manifest 必须 no-cache，否则 PWA 卡旧壳。
+player.bscjs.top {
+	encode gzip zstd
+
+	header Alt-Svc "clear"
+
+	@playerImmutable {
+		path_regexp \.(css|js|png)$
+		not path /sw.js
+	}
+	header @playerImmutable Cache-Control "public, max-age=31536000, immutable"
+
+	@playerNoCache path / /index.html /sw.js /manifest.webmanifest
+	header @playerNoCache Cache-Control "no-cache"
+
+	@playerManifest path /manifest.webmanifest
+	header @playerManifest Content-Type "application/manifest+json"
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	handle {
+		root * /home/deploy/apps/volleyball/player
+		try_files {path} /index.html
+		file_server
+	}
+}
+
 csp.bscjs.top {
 	encode gzip zstd
 

@@ -3,6 +3,7 @@ set -euo pipefail
 REPO=/home/deploy/apps/volleyball/repo
 WEB=/home/deploy/apps/volleyball/web
 API=/home/deploy/apps/volleyball/api
+PLAYER=/home/deploy/apps/volleyball/player
 
 cd "$REPO"
 git fetch origin main --depth 50
@@ -13,6 +14,16 @@ echo "deploy at $(git log --oneline -1)"
 mkdir -p "$WEB"
 cp -f index.html style.css manifest.webmanifest *.js "$WEB/"
 [ -d assets ] && cp -rf assets/. "$WEB/assets/"
+
+# 队员端 H5/PWA（uni-app 产物入库，服务器上不做前端编译）
+if [ -d miniapp/dist/build/h5 ]; then
+  mkdir -p "$PLAYER"
+  rm -rf "$PLAYER"/*
+  cp -rf miniapp/dist/build/h5/. "$PLAYER/"
+  echo "player H5 deployed at player.bscjs.top"
+else
+  echo "WARN: miniapp/dist/build/h5 不存在，队员端未更新"
+fi
 
 # 后端：源码进 api 目录，装依赖编译，.env/数据库都不动
 mkdir -p "$API"

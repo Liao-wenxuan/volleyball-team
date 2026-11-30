@@ -307,3 +307,39 @@ npm run proxy -- --check   # 只体检上游，不占端口
 实现见 `tools/local-proxy.mjs`。它是**应急工具，不是长期方案**——
 要求用户改用 `localhost:8787` 而不是正常网址，属于退而求其次。
 CDN 接好之后它就不再是必需品了（但建议保留，它对「排查是不是线路问题」很有用）。
+
+---
+
+## 11. 追加：队员端子域 player.bscjs.top（2026-11-30）
+
+上面 0–10 节是 2026-11-16 那次 CDN 迁移的完整记录，保留原样。
+队员端改用独立子域后，需要**新加一条记录**。当前解析里还没有 `player`。
+
+### 操作路径（点击级）
+
+1. 打开 <https://dash.cloudflare.com>，进 `bscjs.top` 这个站点。
+2. 左侧菜单点 **DNS** → **Records**（记录）。
+3. 点右上角 **Add record**（添加记录）。
+4. 按下面填：
+
+   | 字段 | 填什么 |
+   |---|---|
+   | Type | `A` |
+   | Name | `player`（只填前缀，不要填全域名） |
+   | IPv4 address | `47.84.52.175` |
+   | Proxy status | **灰云 · DNS only**（先别开橙云） |
+
+5. 点 **Save**（保存）。
+
+**为什么先灰云**：Caddy 要自动向 Let's Encrypt 申请证书，灰云直连才能完成 HTTP-01 验证。
+等证书签下来、站点能访问了，再决定要不要转橙云（转橙云是独立变更，单独验证）。
+
+### 验证
+
+DNS 生效后（一般几分钟），Caddy 会自动签证书。然后：
+
+- 浏览器开 <https://player.bscjs.top/> → 看到队员端首页
+- 开发者工具 Network 里 `/api/health` 返回 200，且 `server` 响应头**没有** `cloudflare`（灰云直连，正常）
+
+Caddy 配置已经写好在 `deploy/Caddyfile`（`player.bscjs.top` 站点块），
+服务器上 reload 一次 Caddy 即可，不需要改代码。

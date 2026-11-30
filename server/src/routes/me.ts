@@ -96,13 +96,87 @@ router.get('/summary', (req, res) => {
       }
     : null;
 
+  // ── r40：小程序队员端首页要一次拿全的东西 ──────────────────────────
+  // 首页是「打开就要有东西看」的页面，拆成 5 个接口会让首屏出现 5 次 loading
+  // 和 5 次串行等待，所以汇总在这里，一屏一个请求。
+  const cap = db
+    .prepare('SELECT is_captain FROM players WHERE team_id = ? AND user_id = ?')
+    .get(r.teamId, r.user.id) as { is_captain: number } | undefined;
+
+  const unreadAnnouncements = (
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM announcements a
+         WHERE a.team_id = ?
+           AND NOT EXISTS (
+             SELECT 1 FROM announcement_reads rd WHERE rd.announcement_id = a.id AND rd.user_id = ?
+           )`
+      )
+      .get(r.teamId, r.user.id) as { n: number }
+  ).n;
+
+  const pendingLeaveCount = (
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM leave_requests
+         WHERE team_id = ? AND player_id = ? AND status = 'pending'`
+      )
+      .get(r.teamId, player.id) as { n: number }
+  ).n;
+
+  const evaluations = (
+    db
+      .prepare(
+        `SELECT id, content, author_role, created_at FROM evaluations
+         WHERE team_id = ? AND player_id = ? ORDER BY created_at DESC LIMIT 3`
+      )
+      .all(r.teamId, player.id) as { id: string; content: string; author_role: string; created_at: number }[]
+  ).map((e) => ({
+    id: e.id,
+    // 首页只露身份不露姓名，跟 /api/evaluations 的匿名口径保持一致
+    authorRole: e.author_role,
+    authorRoleLabel: e.author_role === 'coach' ? '教练' : e.author_role === 'captain' ? '队长' : '队友',
+    content: e.content,
+    createdAt: e.created_at
+  }));
+
+  // 请假覆盖：前端拿到这张表，把对应场次标成「请假中」并禁掉重复请假按钮。
+  // 不在 SQL 里 JOIN 进 recent，是因为 recent 只取近 5 场，长期请假可能覆盖更远的场次。
+  const leaveCoverage = (
+    db
+      .prepare(
+        `SELECT id, session_id, status, start_date, end_date, kind FROM leave_requests
+         WHERE team_id = ? AND player_id = ? AND status IN ('pending','approved')`
+      )
+      .all(r.teamId, player.id) as {
+      id: string;
+      session_id: string | null;
+      status: string;
+      start_date: string;
+      end_date: string;
+      kind: string;
+    }[]
+  ).map((l) => ({
+    leaveId: l.id,
+    sessionId: l.session_id,
+    status: l.status,
+    startDate: l.start_date,
+    endDate: l.end_date,
+    kind: l.kind
+  }));
+
   res.json({
     team: team ? team.name : '',
     player,
     stats: { total: counted.length, present, late, leave, absent, marked, rate },
     next,
     recent,
-    logs
+    logs,
+    isCaptain: !!cap?.is_captain,
+    unreadAnnouncements,
+    pendingLeaveCount,
+    evaluations,
+    leaveCoverage
   });
 });
 

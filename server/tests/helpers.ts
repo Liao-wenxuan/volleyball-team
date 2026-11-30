@@ -17,6 +17,11 @@ export const app: Express = createApp();
 export function resetDb(): void {
   const tables = [
     'attendance',
+    // r40 三张队员端表：都引用 sessions / players，必须排在它们前面删
+    'announcement_reads',
+    'announcements',
+    'leave_requests',
+    'evaluations',
     'skill_logs',
     'formation_saves',
     'formations',

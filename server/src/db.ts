@@ -289,6 +289,131 @@ function migrateFormationName() {
 
 migrateFormationName();
 
+/**
+ * r40：队员端小程序配套（通知 / 请假审批 / 多人评价 / 队长 / 微信登录）。
+ *
+ * 为什么单独一批而不是塞进上面的大 DDL：
+ * 这几张表全部是「队员端要什么就补什么」，跟教练端的历史结构无关；
+ * 集中在一个函数里，回滚时只要注释掉一行 migratePlayerAppV1() 就干净了。
+ *
+ * 设计取舍
+ * 1. 通知独立建表，不拿 sessions 冒充。训练通知可以挂 session_id，
+ *    但比赛、队内会议、缴费没有 session 可挂 —— 用 sessions 硬塞会给它长出一堆 NULL 列。
+ * 2. 请假单独一张 leave_requests，不直接写 attendance.state='leave'。
+ *    原因是「申请」和「结果」是两个事实：没审批之前 attendance 不能动，
+ *    否则教练看到的是「已请假」，而实际还在 pending —— 属于数据说谎。
+ *    审批通过才回写 attendance，驳回则什么都不写。
+ * 3. 评价用一张 evaluations 存多条，不动 players.note。
+ *    note 是教练一个人覆盖写的单值字段，多人评价塞不进去（会互相覆盖）。
+ *    note 保留，作为「教练总评」继续用，evaluations 是逐条流水。
+ */
+function migratePlayerAppV1() {
+  // 队长标记：Role 只有 admin/coach/player 三种，队长的本质是「队员 + 额外权限」，
+  // 所以用 players 上的一个标记位，而不是往 team_members.role 的 CHECK 约束里加值
+  // （SQLite 改 CHECK 要重建表，风险远大于收益）。
+  if (!columnNames('players').includes('is_captain')) {
+    db.exec('ALTER TABLE players ADD COLUMN is_captain INTEGER NOT NULL DEFAULT 0');
+    console.log('[db] r40 迁移：players 已补 is_captain 列');
+  }
+
+  // 微信 openid：小程序 wx.login 换回来的身份。允许 NULL（老账号、教练账号都没有），
+  // 所以不能加 NOT NULL；UNIQUE 索引在 SQLite 里对多个 NULL 不冲突。
+  if (!columnNames('users').includes('wx_openid')) {
+    db.exec('ALTER TABLE users ADD COLUMN wx_openid TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_wx ON users(wx_openid) WHERE wx_openid IS NOT NULL');
+    console.log('[db] r40 迁移：users 已补 wx_openid 列');
+  }
+
+  db.exec(`
+CREATE TABLE IF NOT EXISTS announcements (
+  id         TEXT PRIMARY KEY,
+  team_id    TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  type       TEXT NOT NULL CHECK (type IN ('training','match','meeting','fee','gear','urgent','other')),
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL,
+  pinned     INTEGER NOT NULL DEFAULT 0,
+  author_id  TEXT NOT NULL REFERENCES users(id),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ann_team ON announcements(team_id, pinned DESC, created_at DESC);
+
+-- 已读表跟通知分开：通知是广播（一条记录全员可见），已读是一对多的事实。
+-- 把 read 塞进 announcements 会导致每条通知要复制 N 份，教练改一次标题就得改 N 行。
+CREATE TABLE IF NOT EXISTS announcement_reads (
+  announcement_id TEXT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+  user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  read_at         INTEGER NOT NULL,
+  PRIMARY KEY (announcement_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reads_user ON announcement_reads(user_id);
+
+-- 请假申请。session_id 为空 = 长期请假（伤病期、外出实习），
+-- 非空 = 针对某一场训练的单场请假；两种共用一张表、同一套审批流，
+-- 免得「单场请假的审批记录找不到」和「长期请假的场次对不上」两套代码。
+CREATE TABLE IF NOT EXISTS leave_requests (
+  id          TEXT PRIMARY KEY,
+  team_id     TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  player_id   TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  session_id  TEXT REFERENCES sessions(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL CHECK (kind IN ('sick','personal','official','other')),
+  reason      TEXT NOT NULL,
+  start_date  TEXT NOT NULL,
+  end_date    TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending'
+              CHECK (status IN ('pending','approved','rejected','cancelled')),
+  reviewer_id TEXT REFERENCES users(id),
+  review_note TEXT NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL,
+  reviewed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_leave_team ON leave_requests(team_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_leave_player ON leave_requests(team_id, player_id, start_date DESC);
+
+-- 多人评价：一条记录 = 一个人对一个人的一次评价。
+-- 可见性由接口硬编码成「被评人本人 + coach/admin」，不建 visible 字段 ——
+-- 留一个可配字段，迟早会有人在 UI 上点出「全队可见」然后把队内关系点炸。
+CREATE TABLE IF NOT EXISTS evaluations (
+  id          TEXT PRIMARY KEY,
+  team_id     TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  player_id   TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  author_id   TEXT NOT NULL REFERENCES users(id),
+  author_role TEXT NOT NULL CHECK (author_role IN ('coach','captain','player')),
+  content     TEXT NOT NULL,
+  period      TEXT NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_eval_player ON evaluations(team_id, player_id, created_at DESC);
+`);
+
+  // 通知类型给前端用的固定字典，跟 CHECK 约束必须同步改
+  console.log('[db] r40 迁移：announcements / leave_requests / evaluations 已就绪');
+}
+
+migratePlayerAppV1();
+
+/** 通知类型 → 中文（接口返回给小程序直接用，避免前端再维护一份字典） */
+export const ANNOUNCEMENT_TYPES = {
+  training: '训练',
+  match: '比赛',
+  meeting: '队内会议',
+  fee: '缴费',
+  gear: '器材',
+  urgent: '临时变更',
+  other: '其他'
+} as const;
+export type AnnouncementType = keyof typeof ANNOUNCEMENT_TYPES;
+
+/** 请假类型 → 中文 */
+export const LEAVE_KINDS = {
+  sick: '病假',
+  personal: '事假',
+  official: '公假',
+  other: '其他'
+} as const;
+export type LeaveKind = keyof typeof LEAVE_KINDS;
+
 /** 跟前端一致的短 id：p_xxx / s_xxx / l_xxx */
 export function newId(prefix: string): string {
   return prefix + '_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);

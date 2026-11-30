@@ -250,11 +250,16 @@ describe('AI 配置掩码（Key 永不回传）', () => {
     expect(res.body.error).toBe('upstream_error');
   });
 
-  it('队员身份调 AI → 403（烧钱的接口不放给只读端）', async () => {
+  it('队员身份调 AI → 不再被角色拦（改成每日配额兜底）', async () => {
     const res = await request(app)
       .post('/api/ai/chat')
       .set(auth(s.playerToken))
       .send({ messages: [{ role: 'user', content: 'hi' }] });
-    expect(res.status).toBe(403);
+
+    // r40 起，这条从「角色门禁」改成了「配额门禁」：
+    // 队员端 AI 助手是产品需求，整条 403 等于功能不存在。
+    // 烧钱的担忧由 routes/ai.ts 里的 guardQuota（20 次/人/天）承接。
+    // 本套件没给球队配 AI Key，放行后会落到 400 no_ai_config —— 那是预期的下一道校验。
+    expect(res.status).not.toBe(403);
   });
 });

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <link rel="stylesheet" href="/assets/uni.2241bf57.css">
+
+    <!-- PWA: 队员端独立站点 player.bscjs.top，作用域为根 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#14213D" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="我的排球" />
+    <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+    <meta charset="UTF-8" />
+    <script>
+      var coverSupport = 'CSS' in window && typeof CSS.supports === 'function' && (CSS.supports('top: env(a)') ||
+        CSS.supports('top: constant(a)'))
+      document.write(
+        '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
+        (coverSupport ? ', viewport-fit=cover' : '') + '" />')
+    </script>
+    <title>我的排球 · 队员端</title>
+    <!--preload-links-->
+    <!--app-context-->
+    <script type="module" crossorigin src="/assets/index-D8y05lNf.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Nhtrzytf.css">
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+      <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .catch(function (e) { console.warn('[player] SW 注册失败', e); });
+        });
+      }
+    </script>
+  </body>
+</html>

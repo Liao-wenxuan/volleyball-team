@@ -1,0 +1,28 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+.DS_Store
+
+# H5/PWA 产物要入库——服务器部署脚本直接从仓库拷到 /player/，
+# 服务器上不装前端工具链。小程序产物不入库（主交付是 H5）。
+dist/*
+!dist/build/
+dist/build/*
+!dist/build/h5/
+!dist/build/h5/**
+*.local
+
+# Editor directories and files
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

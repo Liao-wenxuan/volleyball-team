@@ -1,0 +1,107 @@
+/**
+ * 主题变量。
+ *
+ * 为什么用 CSS 变量而不是两套样式表：
+ * 小程序里换主题不能重新加载页面，只能靠变量替换；写两套 class 会有几十处
+ * `.dark .card { ... }` 要同步维护，加一个组件就漏一个。变量只定义一次，
+ * 组件里永远写 var(--ink)，切换主题只改根节点的 class。
+ *
+ * 配色按「大部分白 + 一点藏青 + 一点砖红」：
+ * - 藏青做结构和标题（--navy），面积大但饱和度低，不抢戏
+ * - 砖红只做强调（--brick）：选中态、未读点、关键按钮。超过 5% 面积就俗
+ * - 浅色背景不是纯白，用 #F7F8FA 让白卡片浮起来；深色背景用藏青黑不用纯黑，
+ *   纯黑在 OLED 上和卡片边界会糊成一片
+ */
+.theme-light {
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --card-2: #f1f3f7;
+  --ink: #17202e;
+  --ink-2: #5a6478;
+  --ink-3: #98a1b3;
+  --navy: #14213d;
+  --navy-soft: rgba(20, 33, 61, 0.06);
+  --brick: #a6402c;
+  --brick-soft: rgba(166, 64, 44, 0.08);
+  --line: rgba(20, 33, 61, 0.08);
+  --shadow: 0 8rpx 32rpx rgba(20, 33, 61, 0.08);
+  --shadow-lg: 0 16rpx 48rpx rgba(20, 33, 61, 0.14);
+  --hero-a: #14213d;
+  --hero-b: #24365c;
+}
+
+.theme-dark {
+  --bg: #0b1220;
+  --card: #151f33;
+  --card-2: #1d2942;
+  --ink: #f2f4f8;
+  --ink-2: #a9b4c7;
+  --ink-3: #6b7891;
+  --navy: #8fa9d6;
+  --navy-soft: rgba(143, 169, 214, 0.12);
+  --brick: #e0714f;
+  --brick-soft: rgba(224, 113, 79, 0.14);
+  --line: rgba(255, 255, 255, 0.08);
+  --shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 16rpx 48rpx rgba(0, 0, 0, 0.45);
+  --hero-a: #16223a;
+  --hero-b: #23335a;
+}
+
+/* 页面根容器：每个 tab 页最外层都套这个，切换主题只改它的 class */
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.wrap {
+  padding: 0 32rpx;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 24rpx;
+  box-shadow: var(--shadow);
+  border: 1rpx solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.muted {
+  color: var(--ink-3);
+}
+
+.tap {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.tap:active {
+  transform: scale(0.97);
+  opacity: 0.88;
+}
+
+/* 骨架屏：比转圈体感快，因为用户看到的是「内容正在成形」而不是「系统没响应」 */
+.sk {
+  background: linear-gradient(90deg, var(--card-2) 25%, var(--line) 37%, var(--card-2) 63%);
+  background-size: 400% 100%;
+  animation: sk 1.4s ease infinite;
+  border-radius: 12rpx;
+}
+
+@keyframes sk {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
