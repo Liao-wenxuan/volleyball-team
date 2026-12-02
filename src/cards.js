@@ -566,3 +566,98 @@
     input.addEventListener('input', parse);
     if (prefill) { input.value = prefill; parse(); } else { setTimeout(() => input.focus(), 80); }
   }
+
+  /* ══════════ 请假审批：队员端 H5/PWA 提交 → 教练在这里批 ══════════
+   * 只有云端模式才有这条链（本地单文件没有多用户，请假走上面的回执码）。
+   * 后端 /api/leave/pending 只返回本队的 pending，审批通过才回写 attendance；
+   * pending 期间考勤页一个字节不动 —— 所以这里批完必须重新拉一周考勤。
+   * 驳回理由必填，前端先拦一道，服务端同样拦。
+   */
+  let reviewBadgeTimer = null;
+  function refreshReviewBadge() {
+    const badge = $('#attReviewBadge');
+    if (!badge) return;
+    if (!CloudOn() || window.XGYCloud.isViewer()) { badge.hidden = true; return; }
+    window.XGYCloud.leave.pending().then((r) => {
+      const n = (r && r.items && r.items.length) || 0;
+      badge.textContent = n > 99 ? '99+' : String(n);
+      badge.hidden = !n;
+    }).catch(() => { badge.hidden = true; }); // 断网不打扰，点开时会再报一次
+  }
+
+  function openLeaveReviewModal() {
+    if (!CloudOn()) { toast('请假审批只在云端模式可用', 'warn'); return; }
+    if (window.XGYCloud.isViewer()) { toast('队员身份没有审批权限', 'warn'); return; }
+    const body = `<div class="rv-wrap">
+      <p class="rv-hint">队员在「我的排球」里提交的请假。通过后会直接登记到对应训练的考勤；驳回请写明原因。</p>
+      <div id="rvList" class="rv-list"><div class="rv-loading">加载中…</div></div>
+      <div class="share-foot"><button type="button" class="btn btn-ghost" id="rvClose">关闭</button></div>
+    </div>`;
+    openModal('待审批请假', body, { mid: true });
+    $('#rvClose').onclick = closeModal;
+
+    const list = $('#rvList');
+    const escDate = (s) => s ? `${s.date || ''}${s.start ? ' ' + s.start : ''}${s.venue ? ' · ' + s.venue : ''}` : '';
+
+    function render(items) {
+      if (!items.length) {
+        list.innerHTML = '<div class="rv-empty">没有待审批的请假。</div>';
+        return;
+      }
+      list.innerHTML = items.map((l) => {
+        // kind 是 sick/personal/official/other；单场还是长期看 sessionId
+        const when = l.sessionId && l.session ? escDate(l.session)
+          : `${l.startDate || ''} 至 ${l.endDate || ''}`;
+        return `<div class="rv-card" data-id="${esc(l.id)}">
+          <div class="rv-who">
+            <strong>${esc(l.playerName || '未知队员')}</strong>
+            <em>${l.playerNumber ? '#' + l.playerNumber + ' · ' : ''}${esc(l.kindLabel || l.kind)}</em>
+            <time>${esc(when)}</time>
+          </div>
+          <div class="rv-reason"><span>理由</span><p>${esc(l.reason || '（未填写）')}</p></div>
+          <div class="rv-note-wrap"><input class="rv-note" type="text" maxlength="200" placeholder="驳回理由（通过可不填）" /></div>
+          <div class="rv-actions">
+            <button type="button" class="btn btn-primary rv-approve">通过</button>
+            <button type="button" class="btn btn-ghost rv-reject">驳回</button>
+          </div>
+          <div class="rv-err" hidden></div>
+        </div>`;
+      }).join('');
+
+      list.querySelectorAll('.rv-card').forEach((card) => {
+        const id = card.dataset.id;
+        const noteEl = card.querySelector('.rv-note');
+        const errEl = card.querySelector('.rv-err');
+        const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+
+        const submit = (approve) => {
+          if (!approve && !noteEl.value.trim()) { fail('驳回请写明原因'); noteEl.focus(); return; }
+          errEl.hidden = true;
+          card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          window.XGYCloud.leave.review(id, approve, noteEl.value.trim())
+            .then(() => {
+              card.remove();
+              if (!list.querySelector('.rv-card')) list.innerHTML = '<div class="rv-empty">没有待审批的请假。</div>';
+              refreshReviewBadge();
+              // 通过会改考勤，驳回不会；统一回拉，省得判断
+              if (CloudOn()) window.XGYCloud.syncWeek(
+                weekKey(state.weekMonday || getMonday(new Date())), true
+              ).then(() => { if (state.page === 'attendance') renderAttendance(); });
+              toast(approve ? '已通过，考勤已登记' : '已驳回，理由会同步给队员');
+            })
+            .catch((e) => {
+              fail((e && e.message) || '审批失败，请重试');
+              card.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+            });
+        };
+        card.querySelector('.rv-approve').onclick = () => submit(true);
+        card.querySelector('.rv-reject').onclick = () => submit(false);
+      });
+    }
+
+    window.XGYCloud.leave.pending().then((r) => {
+      render((r && r.items) || []);
+    }).catch((e) => {
+      list.innerHTML = `<div class="rv-empty">加载失败：${esc((e && e.message) || '未知错误')}</div>`;
+    });
+  }

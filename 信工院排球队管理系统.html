@@ -613,6 +613,15 @@ body:not(.cloud-on) [data-cloud-only]{display:none!important}
 }
 .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .btn:active{transform:scale(.975)}
+/* 待审批红点：按钮有 overflow:hidden，圆点必须贴在 padding 内角落，不能越界 */
+.review-badge{
+  position:absolute;top:3px;right:4px;min-width:16px;height:16px;padding:0 4px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:8px;background:var(--red);color:#fff;
+  font-size:10px;font-weight:800;font-style:normal;line-height:1;
+  box-shadow:0 0 10px rgba(255,107,138,.5);
+}
+.review-badge[hidden]{display:none}
 .btn-primary{
   color:#fff;background:linear-gradient(135deg,var(--violet),var(--violet-deep));
   box-shadow:0 14px 34px -16px rgba(110,88,255,1),inset 0 1px 0 rgba(255,255,255,.3);
@@ -2827,6 +2836,28 @@ body.sv-mode > *:not(#shareView){display:none !important}
   color:var(--text);font:inherit;font-size:12px;cursor:pointer}
 .rcpt-pick button.on{border-color:var(--violet);background:rgba(140,120,255,.14)}
 
+/* 请假审批弹窗（教练端 · 云端） */
+.rv-wrap{padding:2px}
+.rv-hint{margin:0 0 12px;font-size:12.5px;line-height:1.75;color:var(--text-2)}
+.rv-list{display:flex;flex-direction:column;gap:10px;max-height:min(56vh,420px);overflow-y:auto;padding-right:2px}
+.rv-loading,.rv-empty{padding:26px 12px;text-align:center;color:var(--text-3);font-size:12.5px}
+.rv-card{padding:14px;border-radius:var(--radius-md);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.rv-who{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:9px}
+.rv-who strong{font-size:14px}
+.rv-who em{font-style:normal;font-size:11px;color:var(--violet-2)}
+.rv-who time{margin-left:auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.rv-reason{display:flex;gap:10px;font-size:12px;line-height:1.7}
+.rv-reason span{flex:0 0 34px;color:var(--text-3)}
+.rv-reason p{margin:0;color:var(--text)}
+.rv-note-wrap{margin-top:10px}
+.rv-note{width:100%;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:12px}
+.rv-note:focus{outline:none;border-color:var(--violet)}
+.rv-actions{display:flex;gap:8px;margin-top:10px}
+.rv-actions .btn{height:36px;padding:0 18px;font-size:12px}
+.rv-err{margin-top:8px;color:#ff8f8f;font-size:11.5px}
+.rv-err[hidden]{display:none}
+
 /* 页脚 */
 
 .sv-foot{padding:22px 18px 30px;text-align:center}
@@ -3947,6 +3978,7 @@ setTimeout(function () {
             <button id="weekNext" aria-label="下一周"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <button class="btn btn-ghost" id="weekToday">回到本周</button>
+          <button class="btn btn-ghost" id="attReviewBtn" data-cloud-only><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><path d="M20 12a8 8 0 1 1-8-8"/></svg>待审批<i class="review-badge" id="attReviewBadge" hidden></i></button>
           <button class="btn btn-ghost" id="attRcptBtn"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/><path d="m9 10 2 2 4-4"/></svg>回执</button>
           <button class="btn btn-ghost" id="attCardBtn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 4v16"/></svg>训练卡</button>
           <button class="btn btn-ghost" id="attSeasonBtn"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 20V9m6 11V4m6 16v-7"/></svg>赛季卡</button>
@@ -5556,6 +5588,21 @@ setTimeout(function () {
   const push = {};
   Object.keys(rawPush).forEach((k) => { push[k] = guardWrite(rawPush[k]); });
 
+  /* 请假审批（队员端 H5/PWA 提交 → 教练在这里批）。
+   * pending 是只读，review 是写操作 —— 后者必须过 guardWrite，
+   * 否则队员身份（viewer）也能批自己的假，等于把审批流整个拆了。
+   * 驳回必须带理由，前端也校验一遍，服务端同样校验（routes/leave.ts）。 */
+  const leave = {
+    pending: () => api('/api/leave/pending'),
+    all: (status) => api('/api/leave/all' + (status ? `?status=${encodeURIComponent(status)}` : '')),
+    review: guardWrite((id, approve, note) =>
+      api(`/api/leave/${encodeURIComponent(id)}/review`, {
+        method: 'POST',
+        body: { approve: !!approve, note: note || '' }
+      })
+    )
+  };
+
   /** 高频写（考勤、阵型）：后台推送，失败提示并回拉 */
   function fireAndSync(promise, resync) {
     promise.catch((e) => {
@@ -5706,6 +5753,7 @@ setTimeout(function () {
     syncWeek,
     pullCore,
     push,
+    leave,
     fireAndSync,
     // 备份导入：云端模式下必须走服务端一个事务写库（本地模式不调这里）。
     // 以前导入只写 localStorage，reload 时被 pullCore 整份覆盖 —— 导入等于白做。
@@ -11109,7 +11157,6 @@ body{
     buildTable();
   }
 
-
   /* ══════════ 设置 / 数据 ══════════ */
   // 主动改主题/模板后的保护期：跨境链路下 PUT 可能几十秒后才落定，
   // 期间 15s 同步轮询会把「上一主题的旧值」当别人的改动拉回来盖掉本地
@@ -11896,6 +11943,101 @@ body{
 
     input.addEventListener('input', parse);
     if (prefill) { input.value = prefill; parse(); } else { setTimeout(() => input.focus(), 80); }
+  }
+
+  /* ══════════ 请假审批：队员端 H5/PWA 提交 → 教练在这里批 ══════════
+   * 只有云端模式才有这条链（本地单文件没有多用户，请假走上面的回执码）。
+   * 后端 /api/leave/pending 只返回本队的 pending，审批通过才回写 attendance；
+   * pending 期间考勤页一个字节不动 —— 所以这里批完必须重新拉一周考勤。
+   * 驳回理由必填，前端先拦一道，服务端同样拦。
+   */
+  let reviewBadgeTimer = null;
+  function refreshReviewBadge() {
+    const badge = $('#attReviewBadge');
+    if (!badge) return;
+    if (!CloudOn() || window.XGYCloud.isViewer()) { badge.hidden = true; return; }
+    window.XGYCloud.leave.pending().then((r) => {
+      const n = (r && r.items && r.items.length) || 0;
+      badge.textContent = n > 99 ? '99+' : String(n);
+      badge.hidden = !n;
+    }).catch(() => { badge.hidden = true; }); // 断网不打扰，点开时会再报一次
+  }
+
+  function openLeaveReviewModal() {
+    if (!CloudOn()) { toast('请假审批只在云端模式可用', 'warn'); return; }
+    if (window.XGYCloud.isViewer()) { toast('队员身份没有审批权限', 'warn'); return; }
+    const body = `<div class="rv-wrap">
+      <p class="rv-hint">队员在「我的排球」里提交的请假。通过后会直接登记到对应训练的考勤；驳回请写明原因。</p>
+      <div id="rvList" class="rv-list"><div class="rv-loading">加载中…</div></div>
+      <div class="share-foot"><button type="button" class="btn btn-ghost" id="rvClose">关闭</button></div>
+    </div>`;
+    openModal('待审批请假', body, { mid: true });
+    $('#rvClose').onclick = closeModal;
+
+    const list = $('#rvList');
+    const escDate = (s) => s ? `${s.date || ''}${s.start ? ' ' + s.start : ''}${s.venue ? ' · ' + s.venue : ''}` : '';
+
+    function render(items) {
+      if (!items.length) {
+        list.innerHTML = '<div class="rv-empty">没有待审批的请假。</div>';
+        return;
+      }
+      list.innerHTML = items.map((l) => {
+        // kind 是 sick/personal/official/other；单场还是长期看 sessionId
+        const when = l.sessionId && l.session ? escDate(l.session)
+          : `${l.startDate || ''} 至 ${l.endDate || ''}`;
+        return `<div class="rv-card" data-id="${esc(l.id)}">
+          <div class="rv-who">
+            <strong>${esc(l.playerName || '未知队员')}</strong>
+            <em>${l.playerNumber ? '#' + l.playerNumber + ' · ' : ''}${esc(l.kindLabel || l.kind)}</em>
+            <time>${esc(when)}</time>
+          </div>
+          <div class="rv-reason"><span>理由</span><p>${esc(l.reason || '（未填写）')}</p></div>
+          <div class="rv-note-wrap"><input class="rv-note" type="text" maxlength="200" placeholder="驳回理由（通过可不填）" /></div>
+          <div class="rv-actions">
+            <button type="button" class="btn btn-primary rv-approve">通过</button>
+            <button type="button" class="btn btn-ghost rv-reject">驳回</button>
+          </div>
+          <div class="rv-err" hidden></div>
+        </div>`;
+      }).join('');
+
+      list.querySelectorAll('.rv-card').forEach((card) => {
+        const id = card.dataset.id;
+        const noteEl = card.querySelector('.rv-note');
+        const errEl = card.querySelector('.rv-err');
+        const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+
+        const submit = (approve) => {
+          if (!approve && !noteEl.value.trim()) { fail('驳回请写明原因'); noteEl.focus(); return; }
+          errEl.hidden = true;
+          card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          window.XGYCloud.leave.review(id, approve, noteEl.value.trim())
+            .then(() => {
+              card.remove();
+              if (!list.querySelector('.rv-card')) list.innerHTML = '<div class="rv-empty">没有待审批的请假。</div>';
+              refreshReviewBadge();
+              // 通过会改考勤，驳回不会；统一回拉，省得判断
+              if (CloudOn()) window.XGYCloud.syncWeek(
+                weekKey(state.weekMonday || getMonday(new Date())), true
+              ).then(() => { if (state.page === 'attendance') renderAttendance(); });
+              toast(approve ? '已通过，考勤已登记' : '已驳回，理由会同步给队员');
+            })
+            .catch((e) => {
+              fail((e && e.message) || '审批失败，请重试');
+              card.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+            });
+        };
+        card.querySelector('.rv-approve').onclick = () => submit(true);
+        card.querySelector('.rv-reject').onclick = () => submit(false);
+      });
+    }
+
+    window.XGYCloud.leave.pending().then((r) => {
+      render((r && r.items) || []);
+    }).catch((e) => {
+      list.innerHTML = `<div class="rv-empty">加载失败：${esc((e && e.message) || '未知错误')}</div>`;
+    });
   }
 
   /* ══════════ 导入备份：按队员合并 / 完全覆盖 ══════════
@@ -12975,6 +13117,13 @@ body{
     $('#attCardBtn').onclick = openWeekCard;
     $('#attSeasonBtn').onclick = openSeasonCard;
     $('#attRcptBtn').onclick = () => openReceiptModal();
+    if ($('#attReviewBtn')) {
+      $('#attReviewBtn').onclick = () => openLeaveReviewModal();
+      refreshReviewBadge();
+      // 云端登录态变化时刷新红点（登录/退出会重新 paintCloudUI）
+      if (reviewBadgeTimer) clearInterval(reviewBadgeTimer);
+      reviewBadgeTimer = setInterval(refreshReviewBadge, 60000);
+    }
     $('#attGrid').addEventListener('click', (e) => {
       const head = e.target.closest('.att-session-head');
       if (head) {
@@ -13034,7 +13183,6 @@ body{
       setTimeout(() => sp.remove(), 700);
     });
   }
-
 
   /* ══════════ 云端桥接（双模式：不登录则全部走本地，不触发这里） ══════════ */
   const CloudOn = () => !!(window.XGYCloud && window.XGYCloud.enabled());
@@ -13451,7 +13599,6 @@ ${aiContext()}`;
       if (lg) lg.scrollTop = lg.scrollHeight;
     }
   }
-
 
   /* ══════════ 启动 ══════════ */
   // 首屏加载动画：页面可见即开始播，这里等主界面渲染完再摘（最短展示 1.2s，能看完一帧切换）。

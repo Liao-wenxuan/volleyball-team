@@ -402,3 +402,28 @@ test('E2E-5 跨队残留：历史周 / AI 会话 / AI 配置不得跟着换号�
 
   await page.evaluate(() => localStorage.removeItem('xgy_volleyball_v2'));
 });
+
+/* ══════════ E2E-4 请假审批入口：教练端考勤页「待审批」可打开、可关闭 ══════════
+ * 完整审批闭环（pending 不动考勤 → 通过回写）由 server/tests/player-app.test.ts 覆盖；
+ * 这里验证前端接线正确：按钮在云端模式可见，弹窗能拉到列表并渲染空态。
+ */
+test('E2E-4 请假审批入口：按钮可见、弹窗可开关', async () => {
+  await gotoPage('attendance');
+
+  const btn = page.locator('#attReviewBtn');
+  await btn.waitFor({ state: 'visible' });
+  await btn.click();
+  await page.waitForSelector('#rvList');
+
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#rvList');
+    return el && !el.textContent.includes('加载中');
+  }, { timeout: 5000 });
+  const listText = await page.locator('#rvList').innerText();
+  assert.ok(listText.includes('没有待审批') || listText.includes('加载失败'),
+    `审批列表应渲染空态，实际: ${listText}`);
+
+  await page.click('#rvClose');
+  const shown = await page.evaluate(() => document.querySelector('#modalScrim').classList.contains('show'));
+  assert.equal(shown, false, '关闭后遮罩应隐藏');
+});

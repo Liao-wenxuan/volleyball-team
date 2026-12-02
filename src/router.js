@@ -281,6 +281,13 @@
     $('#attCardBtn').onclick = openWeekCard;
     $('#attSeasonBtn').onclick = openSeasonCard;
     $('#attRcptBtn').onclick = () => openReceiptModal();
+    if ($('#attReviewBtn')) {
+      $('#attReviewBtn').onclick = () => openLeaveReviewModal();
+      refreshReviewBadge();
+      // 云端登录态变化时刷新红点（登录/退出会重新 paintCloudUI）
+      if (reviewBadgeTimer) clearInterval(reviewBadgeTimer);
+      reviewBadgeTimer = setInterval(refreshReviewBadge, 60000);
+    }
     $('#attGrid').addEventListener('click', (e) => {
       const head = e.target.closest('.att-session-head');
       if (head) {

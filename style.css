@@ -599,6 +599,15 @@ body:not(.cloud-on) [data-cloud-only]{display:none!important}
 }
 .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .btn:active{transform:scale(.975)}
+/* 待审批红点：按钮有 overflow:hidden，圆点必须贴在 padding 内角落，不能越界 */
+.review-badge{
+  position:absolute;top:3px;right:4px;min-width:16px;height:16px;padding:0 4px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:8px;background:var(--red);color:#fff;
+  font-size:10px;font-weight:800;font-style:normal;line-height:1;
+  box-shadow:0 0 10px rgba(255,107,138,.5);
+}
+.review-badge[hidden]{display:none}
 .btn-primary{
   color:#fff;background:linear-gradient(135deg,var(--violet),var(--violet-deep));
   box-shadow:0 14px 34px -16px rgba(110,88,255,1),inset 0 1px 0 rgba(255,255,255,.3);
@@ -2812,6 +2821,28 @@ body.sv-mode > *:not(#shareView){display:none !important}
 .rcpt-pick button{padding:7px 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:none;
   color:var(--text);font:inherit;font-size:12px;cursor:pointer}
 .rcpt-pick button.on{border-color:var(--violet);background:rgba(140,120,255,.14)}
+
+/* 请假审批弹窗（教练端 · 云端） */
+.rv-wrap{padding:2px}
+.rv-hint{margin:0 0 12px;font-size:12.5px;line-height:1.75;color:var(--text-2)}
+.rv-list{display:flex;flex-direction:column;gap:10px;max-height:min(56vh,420px);overflow-y:auto;padding-right:2px}
+.rv-loading,.rv-empty{padding:26px 12px;text-align:center;color:var(--text-3);font-size:12.5px}
+.rv-card{padding:14px;border-radius:var(--radius-md);border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.rv-who{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:9px}
+.rv-who strong{font-size:14px}
+.rv-who em{font-style:normal;font-size:11px;color:var(--violet-2)}
+.rv-who time{margin-left:auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.rv-reason{display:flex;gap:10px;font-size:12px;line-height:1.7}
+.rv-reason span{flex:0 0 34px;color:var(--text-3)}
+.rv-reason p{margin:0;color:var(--text)}
+.rv-note-wrap{margin-top:10px}
+.rv-note{width:100%;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:12px}
+.rv-note:focus{outline:none;border-color:var(--violet)}
+.rv-actions{display:flex;gap:8px;margin-top:10px}
+.rv-actions .btn{height:36px;padding:0 18px;font-size:12px}
+.rv-err{margin-top:8px;color:#ff8f8f;font-size:11.5px}
+.rv-err[hidden]{display:none}
 
 /* 页脚 */
 

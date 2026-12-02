@@ -966,6 +966,21 @@
   const push = {};
   Object.keys(rawPush).forEach((k) => { push[k] = guardWrite(rawPush[k]); });
 
+  /* 请假审批（队员端 H5/PWA 提交 → 教练在这里批）。
+   * pending 是只读，review 是写操作 —— 后者必须过 guardWrite，
+   * 否则队员身份（viewer）也能批自己的假，等于把审批流整个拆了。
+   * 驳回必须带理由，前端也校验一遍，服务端同样校验（routes/leave.ts）。 */
+  const leave = {
+    pending: () => api('/api/leave/pending'),
+    all: (status) => api('/api/leave/all' + (status ? `?status=${encodeURIComponent(status)}` : '')),
+    review: guardWrite((id, approve, note) =>
+      api(`/api/leave/${encodeURIComponent(id)}/review`, {
+        method: 'POST',
+        body: { approve: !!approve, note: note || '' }
+      })
+    )
+  };
+
   /** 高频写（考勤、阵型）：后台推送，失败提示并回拉 */
   function fireAndSync(promise, resync) {
     promise.catch((e) => {
@@ -1116,6 +1131,7 @@
     syncWeek,
     pullCore,
     push,
+    leave,
     fireAndSync,
     // 备份导入：云端模式下必须走服务端一个事务写库（本地模式不调这里）。
     // 以前导入只写 localStorage，reload 时被 pullCore 整份覆盖 —— 导入等于白做。
