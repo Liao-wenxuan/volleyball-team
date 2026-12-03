@@ -36,28 +36,45 @@
         />
       </view>
 
-      <view v-if="err" class="err">{{ err }}</view>
-
       <!--
-        字母浮现按钮。
-        原版是 :hover 触发 —— 手机上没有 hover，照搬等于动画永远不播。
-        改成 touchstart/touchend 加 .reveal class：手指按住时白底字滑下去、
-        笔画从上下交错浮上来，松手恢复。加载中锁定为 reveal 态。
+        错误提示绝对定位在按钮上方的留白里，不占布局高度。
+        原因：如果让它挤在文档流里，报错瞬间按钮会往下跳，而手指往往还停在按钮上，
+        按钮在指下移动比抖动更让人慌。留白是提前用 .cta 的 margin-top 换来的。
       -->
-      <button
-        class="btn-53"
-        :class="{ reveal: pressed || loading }"
-        :disabled="loading"
-        @touchstart="pressed = true"
-        @touchend="pressed = false"
-        @touchcancel="pressed = false"
-        @tap="submit"
-      >
-        <view class="original">{{ loading ? '登录中' : '登录' }}</view>
-        <view class="letters">
-          <text v-for="(c, i) in (loading ? '登录中' : '登录')" :key="i" :style="{ transitionDelay: i * 100 + 'ms' }">{{ c }}</text>
-        </view>
-      </button>
+      <view class="cta">
+        <view v-if="err" class="err">{{ err }}</view>
+        <!--
+          主按钮：实心胶囊 + 三层反馈，都围绕「按下去发生了什么」
+          1. 按下：下沉 5rpx、缩到 0.975、压暗 6%、阴影收紧 —— 物理按键的位移感
+          2. 涟漪：从手指落点扩散一团光斑 —— 告诉手指「按到的是这里」
+          3. 被拒：横向抖动 460ms —— 视线不用离开按钮就知道没进去
+          提交中把文字换成三点脉冲，再扫一道高光：表达「在等服务器」，
+          而不是「按钮卡死了」。高光用 --btn-ink 画，深浅主题都看得见。
+        -->
+        <button
+          class="login-btn"
+          :class="{ pressed, loading, shake: shaking }"
+          :disabled="loading"
+          :aria-label="loading ? '登录中' : '登录'"
+          hover-class="none"
+          @touchstart="onPressStart"
+          @mousedown="onPressStart"
+          @touchend="pressed = false"
+          @touchcancel="pressed = false"
+          @mouseup="pressed = false"
+          @mouseleave="pressed = false"
+          @tap="submit"
+        >
+          <view v-for="r in ripples" :key="r.id" class="ripple" :style="rippleStyle(r)" />
+          <text v-if="!loading" class="btn-label">登 录</text>
+          <view v-else class="dots">
+            <view class="dot" />
+            <view class="dot" />
+            <view class="dot" />
+          </view>
+          <view class="sheen" />
+        </button>
+      </view>
 
       <text class="tip">账号由教练在管理端发放，没有自助注册</text>
     </view>
@@ -78,11 +95,12 @@
  * 接口留了口子，等小程序主体下来再补，届时这个页面加一个「微信一键登录」按钮即可。
  *
  * 输入框交互（面试可讲）：
- * - focus 反馈用 :focus 伪类直接打在原生 input 上。踩过的坑：用 @focus 加 class
- *   在 uni-app H5 下不触发（事件绑在外层 uni-input），实测 tap 后原生 input 有焦点
- *   但 class 没加上。绕开框架事件层，用浏览器原生伪类最可靠。
- * - 边框和阴影用 transition: all cubic-bezier(0.19,1,0.22,1)，
- *   这条曲线起步极快、收尾极慢，是「顺滑」而不是「弹」。
+ * - 焦点态不能用 :focus 伪类，也不能靠 @focus：uni-app 把 input 编译成
+ *   <uni-input> 套原生 <input>，class 落在外层、真实 input 的 class 是 uni-input-input，
+ *   scoped 的 .input:focus 编译成 .input[data-v-xxx]:focus，属性在 uni-input 上，
+ *   规则匹配不到原生 input（实测 :focus 为 true 但边框没变）。@focus 同理绑在外层。
+ *   最终改成外层 field 的 @tap 切 activeField，用 class 驱动样式 —— 绕开框架封装层。
+ * - 边框和阴影用 cubic-bezier(0.19,1,0.22,1)，起步极快、收尾极慢，是「顺滑」不是「弹」。
  */
 import { ref, computed } from 'vue';
 import { login } from '../../api';
@@ -98,16 +116,100 @@ const pressed = ref(false);
 const activeField = ref('');
 function focusField(f: string) { activeField.value = f; }
 
+/* ---------- 按钮反馈 ---------- */
+
+type Ripple = { id: number; x: number; y: number; d: number };
+const ripples = ref<Ripple[]>([]);
+const shaking = ref(false);
+let seq = 0;
+let lastTouch = 0;
+let shakeTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * 按下：记录按压态 + 在落点播一圈涟漪。
+ * 落点用 getBoundingClientRect 换算成按钮内坐标 —— 涟漪从手指位置扩散，
+ * 而不是永远从正中间冒出来，这是「按到了」最直接的证据。
+ * 降级：拿不到 rect（小程序端 currentTarget 是普通对象）就退回中心点。
+ */
+function onPressStart(e: any) {
+  const isTouch = !!(e.touches && e.touches.length);
+  if (isTouch) lastTouch = Date.now();
+  // 触摸结束后浏览器会补发一次 mousedown，别让它再放一圈涟漪
+  else if (Date.now() - lastTouch < 700) return;
+
+  pressed.value = true;
+  if (loading.value) return;
+
+  const pt = isTouch ? e.touches[0] : e;
+  let x = 160;
+  let y = 52;
+  let w = 320;
+  let h = 104;
+  const rect = buttonRect(e);
+  if (rect) {
+    w = rect.width;
+    h = rect.height;
+    x = (pt.clientX ?? rect.left + w / 2) - rect.left;
+    y = (pt.clientY ?? rect.top + h / 2) - rect.top;
+  }
+  // 直径本来取「到最远角的距离 ×2」，实测那样会整块按钮一起发白，像蒙了层膜；
+  // 改成以按钮高度为基准封顶，让光斑只停在指尖周围，才是「按下去亮了一下」
+  const reach = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+  const d = Math.min(reach * 2, h * 2.4);
+
+  const id = ++seq;
+  ripples.value.push({ id, x, y, d });
+  setTimeout(() => {
+    ripples.value = ripples.value.filter((r) => r.id !== id);
+  }, 640);
+}
+
+/**
+ * 取按钮在视口里的盒子。
+ * 踩坑：uni-app H5 把事件重包了一层，handler 里的 currentTarget 只有
+ * { id, dataset, offsetTop, offsetLeft }，没有 getBoundingClientRect —— 原生监听器里
+ * 才有（同一个事件对象，两套壳）。所以 H5 直接查 DOM，小程序端查不到就退回中心点，
+ * 涟漪位置略偏不影响可用性。
+ */
+function buttonRect(e: any): { left: number; top: number; width: number; height: number } | null {
+  const el = e?.currentTarget;
+  if (el && typeof el.getBoundingClientRect === 'function') return el.getBoundingClientRect();
+  if (typeof document !== 'undefined') {
+    const dom = document.querySelector('.login-btn') as HTMLElement | null;
+    if (dom) return dom.getBoundingClientRect();
+  }
+  return null;
+}
+
+function rippleStyle(r: Ripple) {
+  return { width: `${r.d}px`, height: `${r.d}px`, left: `${r.x}px`, top: `${r.y}px` };
+}
+
+/** 先摘 class 再下一帧加回来，连续两次报错也能重新播放动画 */
+function shake() {
+  if (shakeTimer) clearTimeout(shakeTimer);
+  shaking.value = false;
+  setTimeout(() => {
+    shaking.value = true;
+    shakeTimer = setTimeout(() => (shaking.value = false), 520);
+  }, 20);
+}
+
+function fail(msg: string) {
+  err.value = msg;
+  shake();
+}
+
 async function submit() {
   if (loading.value) return;
   err.value = '';
 
   if (!username.value.trim()) {
-    err.value = '先填用户名';
+    fail('先填用户名');
     return;
   }
   if (!password.value) {
-    err.value = '再填密码';
+    fail('再填密码');
     return;
   }
 
@@ -125,7 +227,10 @@ async function submit() {
     applyLogin(resp);
     uni.reLaunch({ url: '/pages/index/index' });
   } catch (e) {
-    err.value = (e as Error).message || '登录失败';
+    const x = e as Error & { status?: number };
+    // 登录接口的 401 只可能是账号密码不对。网关直接回裸 401（没有 message）时
+    // 请求层会给到「HTTP 401」，这种话不能给用户看，统一换成能看懂的
+    fail(x.status === 401 ? '用户名或密码不对' : x.message || '登录失败');
   } finally {
     loading.value = false;
     pressed.value = false;
@@ -218,57 +323,173 @@ async function submit() {
 }
 .ph { color: var(--ink-3); font-size: 26rpx; }
 
-.err { color: var(--brick); font-size: 24rpx; margin-bottom: 20rpx; }
+.err {
+  position: absolute;
+  left: 8rpx;
+  bottom: calc(100% + 14rpx);
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  color: var(--brick);
+  font-size: 24rpx;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: err-in 0.18s ease-out;
+}
+.err::before {
+  content: '';
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: var(--brick);
+  flex: none;
+}
+
+@keyframes err-in {
+  from { opacity: 0; transform: translateY(-6rpx); }
+}
+
+.cta {
+  position: relative;
+  /* 上面这截留白是给错误提示预留的，报错时按钮不会往下跳 */
+  margin-top: 56rpx;
+}
 
 /*
- * 字母浮现按钮（基于 btn-53，做了移动端改造）：
- * - 触发从 :hover 改成 .reveal class，由 touchstart 加上 —— 手机没有 hover
- * - 底色用球队藏青，不是原版的纯黑，和整体主题一致
- * - 中文按字拆，错开 100ms 逐个浮上来
+ * 主按钮。
+ * 一开始搬了一个开源按钮（描边胶囊 + 字母上下浮现），上机之后发现两个问题：
+ * 描边在浅色卡片上太轻、按下去只有文字在动，像装饰而不是操作。
+ * 改回实心胶囊：底色够重，按下时整个按钮下沉才有「按到一块实体」的手感。
  */
-.btn-53 {
-  -webkit-tap-highlight-color: transparent;
-  -webkit-appearance: none;
-  border: 2rpx solid var(--navy);
-  border-radius: 999rpx;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  overflow: hidden;
-  height: 100rpx;
-  margin-top: 8rpx;
-  padding: 0;
+.login-btn {
   position: relative;
-  background: var(--navy);
-  color: #fff;
-}
-.btn-53[disabled] { cursor: default; opacity: 0.75; }
-
-.btn-53 .original {
-  background: var(--card);
-  color: var(--navy);
   display: flex;
   align-items: center;
   justify-content: center;
-  inset: 0;
-  position: absolute;
-  font-size: 30rpx;
-  letter-spacing: 4rpx;
-  transition: transform 0.2s cubic-bezier(0.87, 0, 0.13, 1);
+  width: 100%;
+  height: 104rpx;
+  padding: 0;
+  border: none;
+  border-radius: 999rpx;
+  overflow: hidden;
+  /* 叠一层很浅的上亮下暗，避免整块纯色在浅色卡片上显得像色块贴纸 */
+  background-color: var(--navy);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.1));
+  color: var(--btn-ink);
+  line-height: 1;
+  box-shadow: var(--btn-shadow), inset 0 2rpx 0 rgba(255, 255, 255, 0.16);
+  /* 曲线前段快、后段慢：按下瞬间跟手，回弹不拖沓 */
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.16s ease, filter 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.btn-53.reveal .original { transform: translateY(100%); }
 
-.btn-53 .letters { display: inline-flex; gap: 6rpx; }
-.btn-53 .letters text {
-  font-size: 30rpx;
-  opacity: 0;
-  transform: translateY(-30rpx);
-  transition: transform 0.2s cubic-bezier(0.87, 0, 0.13, 1), opacity 0.2s;
+/* uni-button 默认带一条 ::after 描边，实心按钮不需要 */
+.login-btn::after { border: none; }
+
+/* disabled 时 uni 会把底色刷成灰、透明度打七折，这里按加载态自己的规则来
+   （只覆盖 background-color，渐变那层留着，加载态和常态才长得一样） */
+.login-btn[disabled] {
+  opacity: 1;
+  background-color: var(--navy);
+  color: var(--btn-ink);
 }
-.btn-53 .letters text:nth-child(2n) { transform: translateY(30rpx); }
-.btn-53.reveal .letters text { opacity: 1; transform: translateY(0); }
+
+/* :active 兜住鼠标和部分 WebView；.pressed 兜住 touchstart（原生更跟手） */
+.login-btn.pressed:not(.loading),
+.login-btn:active:not(.loading) {
+  transform: translateY(5rpx) scale(0.975);
+  box-shadow: var(--btn-shadow-press), inset 0 2rpx 0 rgba(255, 255, 255, 0.1);
+  filter: brightness(0.94);
+}
+
+.btn-label {
+  position: relative;
+  z-index: 2;
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 10rpx;
+  /* letter-spacing 会在最后一个字右边也留一份间距，不加 text-indent 视觉重心偏左 */
+  text-indent: 10rpx;
+  color: var(--btn-ink);
+}
+
+/* 加载态：三点脉冲，代替「登录中」四个字 —— 动的东西比文字更能表达在跑 */
+.dots {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--btn-ink);
+  animation: dot 0.9s ease-in-out infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.12s; }
+.dot:nth-child(3) { animation-delay: 0.24s; }
+
+@keyframes dot {
+  0%, 100% { opacity: 0.35; transform: translateY(0) scale(0.8); }
+  35% { opacity: 1; transform: translateY(-8rpx) scale(1); }
+}
+
+/* 加载态的斜向高光，扫过一遍约 1.15s，暗示还在等服务器 */
+.sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 45%;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, var(--btn-ink), transparent);
+}
+.login-btn.loading .sheen {
+  opacity: 0.26;
+  animation: sheen 1.15s linear infinite;
+}
+
+@keyframes sheen {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(340%); }
+}
+
+/* 涟漪：从落点扩散，尺寸由 JS 按「到最远角的距离」算好传进来。
+ * 用径向渐变而不是实心圆 —— 实心圆在这么矮的按钮上会像一层洗白的膜，
+ * 渐变到边缘是透明的，看起来才是「指尖泛了一下光」。 */
+.ripple {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, var(--btn-ink) 0%, transparent 100%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple 0.5s ease-out forwards;
+}
+
+@keyframes ripple {
+  0% { transform: translate(-50%, -50%) scale(0.25); opacity: 0.5; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+/* 登录被拒时抖一下：横向衰减，模拟「撞了一下」而不是「在晃」 */
+.login-btn.shake {
+  animation: shake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  14% { transform: translateX(-12rpx); }
+  30% { transform: translateX(10rpx); }
+  46% { transform: translateX(-8rpx); }
+  62% { transform: translateX(6rpx); }
+  78% { transform: translateX(-4rpx); }
+  90% { transform: translateX(2rpx); }
+}
 
 .tip {
   display: block;

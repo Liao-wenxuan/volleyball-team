@@ -28,6 +28,14 @@
   --shadow-lg: 0 16rpx 48rpx rgba(20, 33, 61, 0.14);
   --hero-a: #14213d;
   --hero-b: #24365c;
+  /*
+   * 主按钮专用。
+   * --navy 在深色主题里会翻成浅蓝（#8fa9d6），深色主题下按钮底色跟着变浅，
+   * 白字压在上面对比度只有 2:1，所以按钮文字色必须单独给一份，跟着主题翻转。
+   */
+  --btn-ink: #ffffff;
+  --btn-shadow: 0 18rpx 36rpx -14rpx rgba(20, 33, 61, 0.55);
+  --btn-shadow-press: 0 6rpx 14rpx -8rpx rgba(20, 33, 61, 0.5);
 }
 
 .theme-dark {
@@ -46,6 +54,9 @@
   --shadow-lg: 0 16rpx 48rpx rgba(0, 0, 0, 0.45);
   --hero-a: #16223a;
   --hero-b: #23335a;
+  --btn-ink: #0b1220;
+  --btn-shadow: 0 18rpx 36rpx -14rpx rgba(0, 0, 0, 0.75);
+  --btn-shadow-press: 0 6rpx 14rpx -8rpx rgba(0, 0, 0, 0.6);
 }
 
 /* 页面根容器：每个 tab 页最外层都套这个，切换主题只改它的 class */
