@@ -1,0 +1,32 @@
+[
+  {
+    "file": "page.png",
+    "state": null,
+    "size": "1440x900",
+    "zoom": 1,
+    "animationWaitMs": 0,
+    "issues": [],
+    "lint": [
+      {
+        "rule": "smallText",
+        "label": "文字小于 11px",
+        "count": 14,
+        "examples": [
+          "div.tb-status「球队状态正常」（10px）",
+          "span.sc-x「请假记录 ›」（10px）",
+          "span.ring-l「出勤率」（9px）"
+        ]
+      },
+      {
+        "rule": "contrastLow",
+        "label": "文字对比度不达标（正文低于 3:1，大字低于 2.5:1）",
+        "count": 12,
+        "examples": [
+          "div.hi「晚上好」（2.41:1）",
+          "div.mt「25 号主攻 · 信工院排球队」（2.41:1）",
+          "span.sc-x「请假记录 ›」（2.60:1）"
+        ]
+      }
+    ]
+  }
+]

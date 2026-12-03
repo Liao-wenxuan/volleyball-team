@@ -1,0 +1,15 @@
+{
+  "nativeViewport": "390x844",
+  "candidates": [
+    {"source":"07 玻璃层叠.html","name":"07 玻璃层叠","interactive":true,"concept":"iOS 毛玻璃层叠，触摸卡片 spring 抬升，靠模糊深度和细边框表达层级","palette":["#e9e6f0","#ffffff","#14213d"],"traits":["毛玻璃","层叠深度","触摸抬升"]},
+    {"source":"08 翻转卡.html","name":"08 翻转卡","interactive":true,"concept":"3D 卡片翻转，点出勤卡翻到背面看四项明细，500ms spring","palette":["#14213d","#a6402c","#ffffff"],"traits":["3D翻转","正反面","触摸点击"]},
+    {"source":"09 视差滚动.html","name":"09 视差滚动","interactive":true,"concept":"手指滑动页面，头图缩放淡出、球纹反向位移、卡片 stagger 入场","palette":["#f7f8fa","#14213d","#a6402c"],"traits":["滚动视差","层次景深","stagger入场"]},
+    {"source":"10 液态导航.html","name":"10 液态导航","interactive":true,"concept":"底部导航用 SVG gooey metaball，切换时液滴拉丝融合，唯一亮点","palette":["#ffffff","#a6402c","#17202e"],"traits":["液态导航","metaball","稀疏亮点"]},
+    {"source":"11 动态岛.html","name":"11 动态岛","interactive":true,"concept":"iOS 灵动岛式胶囊，触摸弹性展开成玻璃面板，内容 blur 交叉溶解","palette":["#f4f5f8","#0a0a0a","#a6402c"],"traits":["动态岛","弹性展开","blur溶解"]},
+    {"source":"12 底部抽屉.html","name":"12 底部抽屉","interactive":true,"concept":"可拖拽 bottom sheet，33%/66%/100% 三档吸附，惯性 + spring 落位","palette":["#eef0f4","#1e2d4d","#ffffff"],"traits":["拖拽抽屉","惯性吸附","跟手"]},
+    {"source":"13 重力数字.html","name":"13 重力数字","interactive":true,"concept":"出勤率数字从上方掉落、重力弹跳停稳，触摸可重播，其余界面安静","palette":["#ffffff","#14213d","#a6402c"],"traits":["重力弹跳","数字物理","克制"]},
+    {"source":"14 药丸滑块.html","name":"14 药丸滑块","interactive":true,"concept":"底部 tab 药丸指示器 spring 滑动（shared layoutId 思路），内容 blur 换页","palette":["#ffffff","#14213d","#a6402c"],"traits":["药丸指示器","spring滑动","blur换页"]},
+    {"source":"15 长按确认.html","name":"15 长按确认","interactive":true,"concept":"长按请假按钮画环形进度，满 1 秒触发对勾描边成功态，中途松手回退","palette":["#f7f8fa","#a6402c","#5ee0a0"],"traits":["长按确认","环形进度","成功态"]},
+    {"source":"16 摇动反馈.html","name":"16 摇动反馈","interactive":true,"concept":"快速左右晃动触发卡片惯性摇摆，慢速拖动不响应，松手 spring 回位","palette":["#f2eff7","#6d5fa8","#a6402c"],"traits":["摇动惯性","果冻回弹","速度阈值"]}
+  ]
+}

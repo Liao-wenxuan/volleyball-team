@@ -62,6 +62,8 @@
       </button>
     </view>
   </view>
+
+  <pill-tabbar :current="3" />
 </template>
 
 <script setup lang="ts">
@@ -80,6 +82,7 @@ import { onShow } from '@dcloudio/uni-app';
 import { theme } from '../../stores/theme';
 import { requireLogin } from '../../stores/session';
 import { aiChat } from '../../api';
+import PillTabbar from '../../components/pill-tabbar.vue';
 
 const rootClass = computed(() => `page theme-${theme.value}`);
 
@@ -191,7 +194,8 @@ onShow(() => {
 }
 
 .chat {
-  height: calc(100vh - 380rpx);
+  /* 状态栏 + head + 输入框 + 自定义 tabBar 164rpx */
+  height: calc(100vh - 540rpx);
   box-sizing: border-box;
 }
 
@@ -336,7 +340,8 @@ onShow(() => {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  /* 抬到自定义 tabBar 上方，否则输入框被药丸盖住 */
+  bottom: 164rpx;
   padding: 18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom));
   background: var(--card);
   border-top: 1rpx solid var(--line);

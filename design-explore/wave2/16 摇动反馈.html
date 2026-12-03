@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>16 摇动反馈 · 队员端首页</title>
+<style>
+:root{
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
+  --smooth:cubic-bezier(0.22,1,0.36,1);
+  --plum:#6d6684;
+  --plum-soft:#f0eef4;
+  --brick:#c1443b;
+  --ink:#252a35;
+  --muted:#8e8a9b;
+  --line:#eae7ef;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#e2dfe8;color:var(--ink);
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:#faf9fb;
+  box-shadow:0 40px 90px rgba(35,30,50,.20),0 0 0 1px rgba(0,0,0,.04);
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#3c3850;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#3c3850;}
+.main{position:absolute;left:0;right:0;top:44px;bottom:0;padding:20px 24px 0;}
+.kicker{font-size:11px;letter-spacing:1.4px;color:var(--muted);}
+h1{margin:8px 0 7px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.5px;}
+.identity{display:flex;align-items:center;gap:8px;font-size:12px;color:#777287;}
+.no{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--plum);color:#fff;font-size:12px;font-weight:800;}
+.zone{margin-top:16px;touch-action:none;}
+
+/* 唯一亮点：惯性摇摆（JS 弹簧物理，松手自然回位） */
+.wobble{will-change:transform;transform-origin:50% 50%;}
+.ringcard{display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(70,60,95,.05);}
+.ringwrap{position:relative;flex:0 0 112px;width:112px;height:112px;}
+.ringwrap svg{width:112px;height:112px;display:block;}
+.ringwrap .track{fill:none;stroke:var(--plum-soft);stroke-width:11;}
+.ringwrap .arc{fill:none;stroke:var(--brick);stroke-width:11;stroke-linecap:round;transform:rotate(-90deg);transform-origin:56px 56px;}
+.ringtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.ringtxt b{font-size:28px;line-height:1;font-weight:800;color:var(--plum);letter-spacing:-1px;}
+.ringtxt span{font-size:10px;color:var(--muted);margin-top:3px;}
+.label{font-size:11.5px;color:var(--muted);letter-spacing:.3px;}
+.stat{display:flex;align-items:baseline;gap:6px;font-size:12px;color:#777287;margin-top:9px;}
+.stat b{font-size:17px;font-weight:800;color:var(--plum);min-width:20px;}
+.stat.hot b{color:var(--brick);}
+.card{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);}
+.card.hot{border-left:3px solid var(--brick);padding-left:14px;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.pill{white-space:nowrap;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--plum-soft);color:var(--plum);}
+.pill.hot{background:#fbecea;color:var(--brick);}
+.tag{font-size:11px;font-weight:800;color:var(--brick);letter-spacing:.3px;}
+.title{margin:8px 0 3px;font-size:13.5px;line-height:1.45;font-weight:700;}
+.desc{font-size:11.5px;line-height:1.5;color:var(--muted);}
+.hint{margin-top:18px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#9b96a7;}
+.sim{font-size:11.5px;font-weight:700;color:var(--brick);padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #f0d7d3;user-select:none;-webkit-user-select:none;}
+
+.nav{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:stretch;background:#fff;border-top:1px solid var(--line);}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;color:#a9a5b4;user-select:none;-webkit-user-select:none;}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:var(--plum);font-weight:700;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="2.5" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+  <div class="main">
+    <div class="kicker">信工院排球队 · 队员端</div>
+    <h1>训练状态</h1>
+    <div class="identity"><span class="no">25</span><span>宋智宇</span><span>·</span><span>主攻</span><span>·</span><span>信工院排球队</span></div>
+
+    <div class="zone" id="zone">
+      <div class="ringcard wobble" id="p0">
+        <div class="ringwrap">
+          <svg viewBox="0 0 112 112">
+            <circle class="track" cx="56" cy="56" r="44"/>
+            <circle class="arc" cx="56" cy="56" r="44" pathLength="100" stroke-dasharray="78 100"/>
+          </svg>
+          <div class="ringtxt"><b>78%</b><span>出勤率</span></div>
+        </div>
+        <div>
+          <div class="label">本赛季出勤</div>
+          <div class="stat hot"><b>14</b> 出勤</div>
+          <div class="stat"><b>2</b> 迟到</div>
+          <div class="stat"><b>2</b> 请假</div>
+          <div class="stat"><b>1</b> 缺勤</div>
+        </div>
+      </div>
+
+      <div class="card hot wobble" id="p1">
+        <div class="row"><span class="label">下一场训练</span><span class="pill hot">还有 2 天</span></div>
+        <div class="title">12 月 4 日 周四 19:00–21:00</div>
+        <div class="desc">体育馆二楼 · 带护膝</div>
+      </div>
+
+      <div class="card wobble" id="p2">
+        <div class="row"><span class="tag">置顶公告</span><span class="label">教练组 · 2 小时前</span></div>
+        <div class="title">周三晚训练照常，注意热身</div>
+        <div class="desc">19:00 体育馆二楼，带好护膝</div>
+      </div>
+    </div>
+
+    <div class="hint"><span>快速左右晃动，看它弹回来</span><span class="sim" id="sim">模拟一次</span></div>
+  </div>
+  <nav class="nav">
+    <div class="tab on"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+  </nav>
+</div>
+<script>
+(function(){
+  var zone=document.getElementById('zone'),sim=document.getElementById('sim');
+  var reduce=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var parts=[
+    {el:document.getElementById('p0'),x:0,v:0,k:0.105,d:0.875,gain:1.00},
+    {el:document.getElementById('p1'),x:0,v:0,k:0.080,d:0.895,gain:0.72},
+    {el:document.getElementById('p2'),x:0,v:0,k:0.062,d:0.912,gain:0.52}
+  ];
+  var spring=getComputedStyle(document.documentElement).getPropertyValue('--spring').trim();
+  var raf=null,lastX=0,lastT=0,lastDir=0,lastTouch=0,mouseDown=false,settleTimer=null;
+
+  function clearSettle(){
+    if(settleTimer){ clearTimeout(settleTimer);settleTimer=null; }
+    parts.forEach(function(p){ p.el.style.transition='none'; });
+  }
+  function settle(){
+    if(raf){ cancelAnimationFrame(raf);raf=null; }
+    clearSettle();
+    parts.forEach(function(p){
+      p.x=0;p.v=0;
+      p.el.style.transition=reduce?'none':'transform 500ms '+spring;
+      p.el.style.transform='translate3d(0,0,0) rotate(0deg)';
+    });
+    settleTimer=setTimeout(function(){
+      parts.forEach(function(p){ p.el.style.transition='none'; });
+      settleTimer=null;
+    },520);
+  }
+  function frame(){
+    if(reduce){ parts.forEach(function(p){p.el.style.transform='none';}); raf=null; return; }
+    var alive=false;
+    parts.forEach(function(p){
+      p.v+=-p.k*p.x;
+      p.v*=p.d;
+      p.x+=p.v;
+      if(Math.abs(p.x)<0.04&&Math.abs(p.v)<0.04){ p.x=0;p.v=0; }
+      else alive=true;
+      var tilt=Math.max(-6,Math.min(6,p.x*0.55));
+      p.el.style.transform='translate3d('+p.x.toFixed(2)+'px,0,0) rotate('+tilt.toFixed(2)+'deg)';
+    });
+    if(alive) raf=requestAnimationFrame(frame);
+    else { raf=null; settle(); }
+  }
+  function run(){ clearSettle(); if(!raf) raf=requestAnimationFrame(frame); }
+  function impulse(vx,boost){
+    if(reduce) return;
+    var v=Math.max(-3.2,Math.min(3.2,vx))*(boost||1);
+    parts.forEach(function(p){ p.v+=v*p.gain; });
+    run();
+  }
+  function move(x){
+    var now=performance.now(),dt=Math.max(8,now-lastT),vx=(x-lastX)/dt;
+    if(Math.abs(vx)>=0.45){
+      var dir=vx>0?1:-1;
+      var boost=(lastDir!==0&&dir!==lastDir)?1.45:1;
+      impulse(vx,boost);
+      lastDir=dir;
+    }
+    lastX=x;lastT=now;
+  }
+
+  zone.addEventListener('touchstart',function(e){
+    clearSettle();
+    var t=e.touches[0];lastX=t.clientX;lastT=performance.now();lastDir=0;
+  },{passive:true});
+  zone.addEventListener('touchmove',function(e){
+    move(e.touches[0].clientX);
+    e.preventDefault();
+  },{passive:false});
+  zone.addEventListener('touchend',function(){ lastDir=0;settle(); },{passive:true});
+  zone.addEventListener('touchcancel',function(){ lastDir=0;settle(); },{passive:true});
+
+  zone.addEventListener('mousedown',function(e){
+    if(Date.now()-lastTouch<800) return;
+    clearSettle();
+    mouseDown=true;lastX=e.clientX;lastT=performance.now();lastDir=0;
+  });
+  zone.addEventListener('mousemove',function(e){ if(mouseDown) move(e.clientX); });
+  window.addEventListener('mouseup',function(){ if(mouseDown){ mouseDown=false;lastDir=0;settle(); } });
+
+  function demo(){
+    impulse(2.6,1);
+    setTimeout(function(){ impulse(-2.2,1.45); },95);
+    setTimeout(function(){ impulse(1.4,1.45); },190);
+  }
+  sim.addEventListener('touchstart',function(e){ lastTouch=Date.now(); },{passive:true});
+  sim.addEventListener('touchend',function(e){ e.preventDefault();lastTouch=Date.now();demo(); },{passive:false});
+  sim.addEventListener('click',function(){ if(Date.now()-lastTouch<800) return; demo(); });
+})();
+</script>
+</body>
+</html>

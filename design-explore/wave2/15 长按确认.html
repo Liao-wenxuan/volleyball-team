@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>15 长按确认 · 队员端首页</title>
+<style>
+:root{
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
+  --smooth:cubic-bezier(0.22,1,0.36,1);
+  --brick:#c1443b;
+  --ink:#1b2433;
+  --muted:#8a93a2;
+  --line:#eceef2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#e7e8ec;color:var(--ink);
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:#fbfbfc;
+  box-shadow:0 40px 90px rgba(20,28,44,.18),0 0 0 1px rgba(0,0,0,.04);
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#263045;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#263045;}
+.main{position:absolute;left:0;right:0;top:44px;bottom:0;padding:20px 24px 0;}
+.kicker{font-size:11px;letter-spacing:1.4px;color:var(--muted);}
+h1{margin:8px 0 7px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.5px;}
+.identity{display:flex;align-items:center;gap:8px;font-size:12px;color:#6b7484;}
+.no{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--brick);color:#fff;font-size:12px;font-weight:800;}
+.card{padding:14px 15px;border-radius:15px;background:#fff;border:1px solid var(--line);margin-top:14px;}
+.card.hot{border-left:3px solid var(--brick);padding-left:13px;}
+.card.notice{background:#fff;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.label{font-size:11.5px;color:var(--muted);letter-spacing:.3px;}
+.pill{white-space:nowrap;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#fbecea;color:var(--brick);}
+.tag{font-size:11px;font-weight:800;color:var(--brick);letter-spacing:.3px;}
+.title{margin:8px 0 3px;font-size:13.5px;line-height:1.45;font-weight:700;}
+.desc{font-size:11.5px;line-height:1.5;color:#8a93a2;}
+.att{margin-top:14px;padding:14px 15px;border-radius:15px;background:#fff;border:1px solid var(--line);}
+.att-top{display:flex;align-items:baseline;justify-content:space-between;}
+.big{font-size:26px;line-height:1;font-weight:800;color:var(--ink);letter-spacing:-1px;}
+.bar{height:6px;border-radius:4px;background:#eceef2;overflow:hidden;margin-top:10px;}
+.bar i{display:block;width:78%;height:100%;border-radius:4px;background:var(--brick);}
+.legend{font-size:11px;color:#8a93a2;margin-top:9px;letter-spacing:.2px;}
+.legend b{color:var(--ink);font-weight:800;}
+
+/* 唯一亮点：长按环形进度 + 成功描边 + 状态字 blur 换位 */
+.hold{margin-top:16px;padding:16px 18px 14px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px rgba(40,30,30,.05);}
+.hold-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#5c6574;}
+.hint{font-size:11px;font-weight:400;color:var(--muted);}
+.hold-btn{
+  position:relative;display:flex;align-items:center;justify-content:center;width:240px;height:58px;margin:13px auto 0;
+  padding:0;border:0;border-radius:29px;text-align:center;
+  background:var(--brick);color:#fff;user-select:none;-webkit-user-select:none;cursor:pointer;
+  transition:transform 150ms var(--spring),background-color 250ms var(--smooth);
+}
+.hold-btn.press{transform:scale(.975);}
+.hold-label{position:relative;z-index:1;font-size:15px;font-weight:800;letter-spacing:.5px;}
+.ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.ring .track{fill:none;stroke:rgba(255,255,255,.26);stroke-width:3;}
+.ring .prog{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:120px 29px;}
+.check{
+  position:absolute;right:-8px;top:-12px;width:34px;height:34px;border-radius:50%;background:#fff;
+  box-shadow:0 6px 16px rgba(193,68,59,.25);opacity:0;transform:scale(.7);
+  transition:opacity 250ms var(--smooth),transform 250ms var(--spring);
+}
+.check path{fill:none;stroke:var(--brick);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;}
+.status{position:relative;height:20px;margin-top:13px;text-align:center;font-size:12px;color:var(--muted);}
+.status .s{position:absolute;left:0;right:0;top:0;transition:opacity 150ms var(--smooth),filter 150ms var(--smooth),transform 250ms var(--spring);}
+.status .done{opacity:0;filter:blur(8px);transform:translateY(6px);}
+.done-state .status .idle{opacity:0;filter:blur(8px);transform:translateY(-6px);}
+.done-state .status .done{opacity:1;filter:blur(0);transform:translateY(0);transition-duration:500ms;}
+.done-state .hold-btn{background:#fff1ef;color:var(--brick);}
+.done-state .ring .track{stroke:rgba(193,68,59,.18);}
+.done-state .ring .prog{stroke:var(--brick);}
+.done-state .check{opacity:1;transform:scale(1);}
+.reset{margin-top:8px;text-align:center;font-size:11px;color:#a8afba;opacity:0;pointer-events:none;transition:opacity 250ms var(--smooth);}
+.done-state .reset{opacity:1;pointer-events:auto;cursor:pointer;}
+
+.nav{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:stretch;background:#fff;border-top:1px solid var(--line);}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;color:#a2aab8;user-select:none;-webkit-user-select:none;}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:var(--brick);font-weight:700;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="2.5" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+  <div class="main">
+    <div class="kicker">信工院排球队 · 队员端</div>
+    <h1>请假申请</h1>
+    <div class="identity"><span class="no">25</span><span>宋智宇</span><span>·</span><span>主攻</span><span>·</span><span>信工院排球队</span></div>
+
+    <div class="card hot">
+      <div class="row"><span class="label">下一场训练</span><span class="pill">还有 2 天</span></div>
+      <div class="title">12 月 4 日 周四 19:00–21:00</div>
+      <div class="desc">体育馆二楼 · 带护膝</div>
+    </div>
+    <div class="att">
+      <div class="att-top"><span class="label">本赛季出勤率</span><span class="big">78%</span></div>
+      <div class="bar"><i></i></div>
+      <div class="legend"><b>14</b> 出勤 / <b>2</b> 迟到 / <b>2</b> 请假 / <b>1</b> 缺勤</div>
+    </div>
+    <div class="card notice">
+      <div class="row"><span class="tag">置顶公告</span><span class="label">教练组 · 2 小时前</span></div>
+      <div class="title">周三晚训练照常，注意热身</div>
+      <div class="desc">19:00 体育馆二楼，带好护膝</div>
+    </div>
+
+    <div class="hold" id="wrap">
+      <div class="hold-head"><span>本次请假</span><span class="hint" id="hint">按住 1 秒提交</span></div>
+      <div class="hold-btn" id="btn">
+        <svg class="ring" viewBox="0 0 240 58" preserveAspectRatio="none">
+          <rect class="track" x="2" y="2" width="236" height="54" rx="27" pathLength="100"/>
+          <rect class="prog" id="ring" x="2" y="2" width="236" height="54" rx="27" pathLength="100"/>
+        </svg>
+        <span class="hold-label" id="label">长按请假</span>
+        <svg class="check" viewBox="0 0 32 32"><path id="checkPath" d="M8 17l6 6L25 11"/></svg>
+      </div>
+      <div class="status" id="status">
+        <span class="s idle">松手可取消</span>
+        <span class="s done">请假记录已更新</span>
+      </div>
+      <div class="reset" id="reset">重新演示</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="tab on"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+  </nav>
+</div>
+<script>
+(function(){
+  var HOLD=1000;
+  var wrap=document.getElementById('wrap'),btn=document.getElementById('btn');
+  var ring=document.getElementById('ring'),label=document.getElementById('label');
+  var hint=document.getElementById('hint'),checkPath=document.getElementById('checkPath');
+  var reset=document.getElementById('reset');
+  var reduce=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var len=Math.ceil(checkPath.getTotalLength());
+  checkPath.style.strokeDasharray=len;
+  checkPath.style.strokeDashoffset=len;
+  var holding=false,done=false,progress=0,start=0,raf=null,lastTouch=0,sx=0,sy=0;
+
+  function setRing(p){ ring.style.strokeDashoffset=String(100*(1-p)); }
+  function tick(ts){
+    if(!holding) return;
+    if(!start) start=ts;
+    progress=Math.min(1,(ts-start)/HOLD);
+    setRing(progress);
+    if(progress>=1){ complete(); return; }
+    raf=requestAnimationFrame(tick);
+  }
+  function begin(){
+    if(done||holding) return;
+    holding=true;start=0;btn.classList.add('press');hint.textContent='正在提交…';
+    if(reduce){ progress=1;setRing(1);complete();return; }
+    raf=requestAnimationFrame(tick);
+  }
+  function abort(){
+    if(!holding||done) return;
+    holding=false;
+    if(raf){cancelAnimationFrame(raf);raf=null;}
+    hint.textContent='按住 1 秒提交';btn.classList.remove('press');
+    var from=progress,t0=performance.now();
+    function rewind(now){
+      var k=Math.min(1,(now-t0)/150),e=1-Math.pow(1-k,3);
+      progress=from*(1-e);setRing(progress);
+      if(k<1&&!holding&&!done){ raf=requestAnimationFrame(rewind); }
+      else if(!done){ progress=0;setRing(0); }
+    }
+    raf=requestAnimationFrame(rewind);
+  }
+  function complete(){
+    holding=false;done=true;progress=1;setRing(1);
+    btn.classList.remove('press');label.textContent='已请假';hint.textContent='已完成';
+    wrap.classList.add('done-state');
+    checkPath.style.transition=reduce?'none':'stroke-dashoffset 500ms var(--smooth)';
+    requestAnimationFrame(function(){ checkPath.style.strokeDashoffset='0'; });
+  }
+  function resetAll(){
+    if(raf){cancelAnimationFrame(raf);raf=null;}
+    holding=false;done=false;progress=0;
+    wrap.classList.remove('done-state');label.textContent='长按请假';hint.textContent='按住 1 秒提交';
+    setRing(0);
+    checkPath.style.transition='none';checkPath.style.strokeDashoffset=len;
+    void checkPath.getBoundingClientRect();
+  }
+
+  btn.addEventListener('touchstart',function(e){
+    e.preventDefault();lastTouch=Date.now();
+    var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;begin();
+  },{passive:false});
+  btn.addEventListener('touchmove',function(e){
+    e.preventDefault();var t=e.touches[0];
+    if(Math.abs(t.clientX-sx)>24||Math.abs(t.clientY-sy)>24) abort();
+  },{passive:false});
+  btn.addEventListener('touchend',function(e){ e.preventDefault();lastTouch=Date.now();abort(); },{passive:false});
+  btn.addEventListener('touchcancel',function(){ lastTouch=Date.now();abort(); },{passive:true});
+
+  btn.addEventListener('mousedown',function(e){
+    if(Date.now()-lastTouch<800) return;
+    sx=e.clientX;sy=e.clientY;begin();
+  });
+  window.addEventListener('mouseup',function(){ if(Date.now()-lastTouch>=800) abort(); });
+
+  function tapReset(){ if(!done) return; resetAll(); }
+  reset.addEventListener('touchstart',function(e){ lastTouch=Date.now(); },{passive:true});
+  reset.addEventListener('touchend',function(e){ e.preventDefault();lastTouch=Date.now();tapReset(); },{passive:false});
+  reset.addEventListener('click',function(){ if(Date.now()-lastTouch<800) return; tapReset(); });
+})();
+</script>
+</body>
+</html>

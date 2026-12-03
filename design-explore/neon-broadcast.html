@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 霓虹转播</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#05070d;display:flex;justify-content:center;padding:20px;height:100vh;overflow:hidden}
+.phone{width:390px;height:844px;background:#070b12;overflow:hidden;position:relative;border-radius:32px;box-shadow:0 12px 60px rgba(0,0,0,.7);color:#e8f4ff}
+/* 扫描线 + 噪点 */
+.scan{position:absolute;inset:0;z-index:9;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.15) 3px 4px);opacity:.3}
+.scan::after{content:"";position:absolute;left:0;right:0;height:80px;background:linear-gradient(180deg,transparent,rgba(80,220,255,.06),transparent);animation:scanline 5s linear infinite}
+@keyframes scanline{from{top:-80px}to{top:100%}}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:12px;font-weight:600;color:#4de0ff;position:relative;z-index:3}
+/* 顶部 LIVE 条 */
+.live-bar{margin:0 20px;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(77,224,255,.25);border-radius:8px;background:rgba(77,224,255,.05);position:relative;z-index:2}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 10px #ff3b5c;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.live-txt{font-size:9px;letter-spacing:2px;color:#4de0ff;font-weight:700}
+.live-right{margin-left:auto;font-size:9px;color:#5a7a96;letter-spacing:1px}
+/* 巨大比分式出勤 */
+.hero{padding:26px 24px 20px;position:relative;z-index:2}
+.hero::before{content:"";position:absolute;left:-40px;top:10px;width:200px;height:200px;background:radial-gradient(circle,rgba(77,224,255,.12),transparent 65%);animation:drift 6s ease-in-out infinite}
+.hero::after{content:"";position:absolute;right:-30px;top:60px;width:160px;height:160px;background:radial-gradient(circle,rgba(255,59,92,.12),transparent 65%);animation:drift 7s ease-in-out infinite reverse}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,20px)}}
+.eyebrow{font-size:9px;letter-spacing:4px;color:#4de0ff;font-weight:700;position:relative}
+.name{font-size:33px;font-weight:800;letter-spacing:-1px;margin-top:8px;position:relative;text-shadow:0 0 20px rgba(77,224,255,.3)}
+.name span{color:#ff3b5c;text-shadow:0 0 20px rgba(255,59,92,.5)}
+.meta{font-size:11px;color:#6d8aa6;margin-top:8px;letter-spacing:1px;position:relative}
+.score{display:flex;align-items:baseline;gap:12px;margin-top:22px;position:relative}
+.score-num{font-size:88px;font-weight:900;line-height:.8;letter-spacing:-6px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 30px rgba(77,224,255,.5),0 0 60px rgba(77,224,255,.2)}
+.score-pct{font-size:24px;color:#4de0ff;font-weight:700;text-shadow:0 0 16px rgba(77,224,255,.6)}
+.score-cap{position:absolute;right:0;bottom:6px;text-align:right;font-size:9px;color:#5a7a96;letter-spacing:2px;line-height:1.8}
+.score-cap b{color:#ff3b5c;display:block;font-size:12px}
+/* 霓虹分隔 */
+.divider{height:1px;background:linear-gradient(90deg,transparent,#4de0ff,transparent);margin:0 24px;position:relative;z-index:2;box-shadow:0 0 10px rgba(77,224,255,.5)}
+.body{padding:18px 20px;position:relative;z-index:2}
+.sec-t{font-size:9px;letter-spacing:3px;color:#4de0ff;font-weight:700;margin:0 2px 10px}
+/* 倒计时卡：霓虹边框脉冲 */
+.next{background:linear-gradient(135deg,rgba(255,59,92,.10),rgba(255,59,92,.02));border:1px solid rgba(255,59,92,.4);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;animation:neon-pulse 2.5s ease-in-out infinite}
+@keyframes neon-pulse{0%,100%{box-shadow:0 0 12px rgba(255,59,92,.15),inset 0 0 12px rgba(255,59,92,.05)}50%{box-shadow:0 0 24px rgba(255,59,92,.35),inset 0 0 20px rgba(255,59,92,.1)}}
+.nx-tag{font-size:9px;letter-spacing:2px;color:#ff3b5c;font-weight:700}
+.nx-time{font-size:38px;font-weight:900;letter-spacing:-1px;margin-top:6px;font-variant-numeric:tabular-nums;text-shadow:0 0 20px rgba(255,255,255,.25)}
+.nx-when{font-size:11px;color:#8fb0cc;margin-top:4px}
+.nx-venue{font-size:10px;color:#5a7a96;margin-top:8px}
+.nx-btns{display:flex;gap:8px;margin-top:14px}
+.nb{flex:1;text-align:center;padding:10px 0;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:.2s}
+.nb.g{border:1px solid rgba(77,224,255,.4);color:#4de0ff;background:rgba(77,224,255,.05)}
+.nb.g:hover{background:rgba(77,224,255,.15);box-shadow:0 0 16px rgba(77,224,255,.3)}
+.nb.r{background:#ff3b5c;color:#fff;box-shadow:0 0 20px rgba(255,59,92,.5)}
+.nb.r:hover{box-shadow:0 0 32px rgba(255,59,92,.8)}
+/* 数据条 */
+.bars{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-l{font-size:10px;color:#6d8aa6;width:26px}
+.bar-t{flex:1;height:7px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.bar-f{height:100%;border-radius:4px;transform-origin:left;animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.bar-v{font-size:11px;font-weight:700;width:18px;text-align:right}
+/* 公告 */
+.ann{border-left:2px solid #4de0ff;padding:6px 0 6px 14px;margin-top:6px}
+.ann .a-t{font-size:9px;color:#4de0ff;letter-spacing:1px}
+.ann .a-h{font-size:13px;font-weight:600;margin-top:6px}
+.ann .a-b{font-size:10px;color:#6d8aa6;margin-top:4px}
+/* tab */
+.tab{position:absolute;bottom:0;left:0;right:0;height:76px;background:rgba(7,11,18,.95);border-top:1px solid rgba(77,224,255,.15);display:flex;justify-content:space-around;align-items:center;padding-bottom:16px;z-index:10}
+.t{text-align:center;font-size:10px;color:#4a6780;cursor:pointer;transition:.2s}
+.t.on{color:#4de0ff;text-shadow:0 0 10px rgba(77,224,255,.6)}
+.t i{display:block;font-size:20px;font-style:normal;margin-bottom:3px}
+.t:hover i{transform:scale(1.2)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="scan"></div>
+  <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+  <div class="live-bar"><span class="live-dot"></span><span class="live-txt">TEAM LIVE</span><span class="live-right">信工院排球队</span></div>
+  <div class="hero">
+    <div class="eyebrow">PLAYER 25 / 主攻</div>
+    <div class="name">宋智宇<span>_</span></div>
+    <div class="meta">ATTENDANCE · SEASON 2026</div>
+    <div class="score"><span class="score-num" id="cnt">0</span><span class="score-pct">%</span><span class="score-cap">出勤率<b>↑ 稳定</b></span></div>
+  </div>
+  <div class="divider"></div>
+  <div class="body">
+    <div class="sec-t">NEXT / 下一场</div>
+    <div class="next">
+      <div class="nx-tag">▶ 训练 · 12.04 周四</div>
+      <div class="nx-time">19:00</div>
+      <div class="nx-when">19:00–21:00 · 还有 2 天</div>
+      <div class="nx-venue">体育馆二楼 · 带护膝</div>
+      <div class="nx-btns"><div class="nb g">请假</div><div class="nb r">看通知</div></div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="sec-t">SEASON DATA / 赛季数据</div>
+    <div class="bars">
+      <div class="bar-row"><span class="bar-l">出勤</span><div class="bar-t"><div class="bar-f" style="width:64%;background:#4de0ff;animation-delay:.1s"></div></div><span class="bar-v" style="color:#4de0ff">14</span></div>
+      <div class="bar-row"><span class="bar-l">迟到</span><div class="bar-t"><div class="bar-f" style="width:9%;background:#f5c451;animation-delay:.2s"></div></div><span class="bar-v" style="color:#f5c451">2</span></div>
+      <div class="bar-row"><span class="bar-l">请假</span><div class="bar-t"><div class="bar-f" style="width:9%;background:#ff3b5c;animation-delay:.3s"></div></div><span class="bar-v" style="color:#ff3b5c">2</span></div>
+      <div class="bar-row"><span class="bar-l">缺勤</span><div class="bar-t"><div class="bar-f" style="width:5%;background:#5a7a96;animation-delay:.4s"></div></div><span class="bar-v" style="color:#5a7a96">1</span></div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="sec-t">BULLETIN / 队内公告</div>
+    <div class="ann">
+      <div class="a-t">训练 · 置顶 · 2 小时前</div>
+      <div class="a-h">周三晚训练照常，注意热身</div>
+      <div class="a-b">19:00 体育馆二楼，带好护膝。</div>
+    </div>
+  </div>
+  <div class="tab">
+    <div class="t on"><i>⌂</i>首页</div><div class="t"><i>▤</i>通知</div><div class="t"><i>◉</i>我的</div><div class="t"><i>✦</i>AI</div>
+  </div>
+</div>
+<script>
+(function(){const el=document.getElementById('cnt');let n=0;const t=setInterval(()=>{n+=2;if(n>=78){n=78;clearInterval(t)}el.textContent=n},25)})();
+document.querySelectorAll('.t').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.t').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+}));
+</script>
+</body>
+</html>

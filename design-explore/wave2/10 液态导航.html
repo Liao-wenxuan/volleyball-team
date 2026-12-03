@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>10 液态导航 · 队员端首页</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#e9ebef;color:#1c2430;
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:#fff;
+  box-shadow:0 40px 90px rgba(30,34,44,.22),0 0 0 1px rgba(0,0,0,.03);
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#263045;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#263045;}
+.head{padding:20px 26px 10px;}
+.head .kicker{font-size:12px;letter-spacing:2px;color:#98a1af;}
+.head h1{margin:10px 0 14px;font-size:26px;font-weight:800;color:#1c2430;}
+.player{display:flex;align-items:center;gap:10px;}
+.player .no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:#c1443b;color:#fff;font-weight:800;font-size:14px;}
+.player span{font-size:13px;color:#5b6474;}
+.section{padding:4px 22px 0;}
+.card{background:#fff;border:1px solid #eceef2;border-radius:16px;padding:16px 18px;margin-bottom:12px;}
+.card .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.card .l{font-size:12px;letter-spacing:1px;color:#98a1af;}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f3f4f7;color:#5b6474;}
+.pill.red{background:#c1443b;color:#fff;}
+.big{font-size:38px;font-weight:800;line-height:1;color:#1c2430;margin:4px 0 10px;}
+.big small{font-size:18px;margin-left:2px;}
+.bar{height:8px;border-radius:4px;background:#f0f1f4;overflow:hidden;}
+.bar i{display:block;height:100%;width:78%;border-radius:4px;background:#c1443b;}
+.subs{margin-top:10px;font-size:12px;color:#7a8494;line-height:1.6;}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#b9c0cb;margin:0 5px 2px;}
+.tt{font-size:16px;font-weight:700;color:#1c2430;line-height:1.5;margin:2px 0 4px;}
+.mm{font-size:13px;color:#7a8494;line-height:1.6;}
+.tag{font-size:11px;font-weight:700;color:#c1443b;}
+/* 轻提示 */
+.toast{position:absolute;top:58px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:30;
+  background:rgba(28,36,48,.92);color:#fff;font-size:12px;padding:8px 16px;border-radius:999px;
+  opacity:0;transition:opacity 250ms ease,transform 250ms cubic-bezier(0.22,1,0.36,1);pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* 液态导航 */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;z-index:20;background:#fff;border-top:1px solid #eef0f3;}
+.goo-defs{position:absolute;width:0;height:0;}
+.goo-layer{position:absolute;inset:0;width:390px;height:84px;overflow:visible;pointer-events:none;}
+.goo-layer circle{transition:transform 500ms cubic-bezier(0.34,1.56,0.64,1),opacity 250ms ease;}
+.no-anim{transition:none!important;}
+.tabs{position:relative;z-index:2;display:flex;align-items:flex-start;padding-top:14px;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;color:#9aa3b2;font-size:11px;user-select:none;-webkit-user-select:none;}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:#c1443b;font-weight:700;}
+.tab.on svg{stroke:#fff;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+
+  <div class="head">
+    <div class="kicker">信工院排球队 · 队员端</div>
+    <h1>队员首页</h1>
+    <div class="player"><span class="no">25</span><span>宋智宇</span><span>主攻</span></div>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <div class="top"><span class="l">本赛季出勤率</span><span class="pill">近 18 场</span></div>
+      <div class="big">78<small>%</small></div>
+      <div class="bar"><i></i></div>
+      <div class="subs">14 出勤 <span class="dot"></span> 2 迟到 <span class="dot"></span> 2 请假 <span class="dot"></span> 1 缺勤</div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="l">下一场比赛</span><span class="pill red">还有 2 天</span></div>
+      <div class="tt">12 月 4 日 周四　19:00–21:00</div>
+      <div class="mm">体育馆二楼 · 带护膝</div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="tag">置顶公告</span><span class="l">教练组 · 2 小时前</span></div>
+      <div class="tt">周三晚训练照常，注意热身</div>
+      <div class="mm">19:00 体育馆二楼，带好护膝</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">首页</div>
+
+  <nav class="nav">
+    <!-- gooey 滤镜：高斯模糊 + 颜色矩阵做 metaball 融合 -->
+    <svg class="goo-defs" aria-hidden="true">
+      <defs>
+        <filter id="goo" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"/>
+          <feColorMatrix in="blur" mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo"/>
+        </filter>
+      </defs>
+    </svg>
+    <svg class="goo-layer" viewBox="0 0 390 84" preserveAspectRatio="none" aria-hidden="true">
+      <g filter="url(#goo)" fill="#c1443b">
+        <circle id="anchor" cx="0" cy="26" r="21" style="transform:translateX(48.75px)"/>
+        <circle id="travel" cx="0" cy="26" r="21" style="transform:translateX(48.75px);opacity:0"/>
+      </g>
+    </svg>
+    <div class="tabs">
+      <div class="tab on" data-i="0"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+      <div class="tab" data-i="1"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+      <div class="tab" data-i="2"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+      <div class="tab" data-i="3"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+    </div>
+  </nav>
+</div>
+
+<script>
+var centers=[48.75,146.25,243.75,341.25],
+    names=['首页','通知','我的','AI'],
+    anchor=document.getElementById('anchor'),
+    travel=document.getElementById('travel'),
+    toast=document.getElementById('toast'),
+    tabs=[].slice.call(document.querySelectorAll('.tab')),
+    active=0, timer=null, toastTimer=null;
+
+function noAnim(el,fn){
+  el.classList.add('no-anim');
+  fn();
+  void el.getBoundingClientRect();
+  el.classList.remove('no-anim');
+}
+function goTo(i){
+  if(i===active)return;
+  var oldX=centers[active], newX=centers[i];
+  clearTimeout(timer);
+  /* 液滴在旧位置生成，原高亮保持 */
+  noAnim(travel,function(){travel.style.transform='translateX('+oldX+'px)';travel.style.opacity='1';});
+  noAnim(anchor,function(){anchor.style.transform='translateX('+oldX+'px) scale(1)';});
+  /* 液滴滑向目标，原高亮收缩；goo 滤镜让二者拉丝融合 */
+  requestAnimationFrame(function(){
+    travel.style.transform='translateX('+newX+'px)';
+    anchor.style.transform='translateX('+oldX+'px) scale(0.35)';
+  });
+  /* 落位：高亮归位，液滴隐去 */
+  timer=setTimeout(function(){
+    noAnim(anchor,function(){anchor.style.transform='translateX('+newX+'px) scale(1)';});
+    noAnim(travel,function(){travel.style.opacity='0';});
+  },500);
+  active=i;
+  tabs.forEach(function(t,k){t.classList.toggle('on',k===i);});
+  /* 轻提示 */
+  toast.textContent=names[i];
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toast.classList.remove('show');},900);
+}
+/* touch 触摸驱动 tab 切换 */
+tabs.forEach(function(t){
+  var last=0;
+  t.addEventListener('touchend',function(e){e.preventDefault();last=Date.now();goTo(Number(t.dataset.i));},{passive:false});
+  t.addEventListener('click',function(e){if(Date.now()-last<600)return;goTo(Number(t.dataset.i));});
+});
+</script>
+</body>
+</html>

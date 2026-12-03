@@ -33,4 +33,18 @@ page {
 button::after {
   border: none;
 }
+
+/*
+ * 隐藏 uni-app 原生 tabBar —— 路由仍由 pages.json 的 tabBar 配置驱动
+ * （uni.switchTab 靠它工作），视觉交给 pill-tabbar.vue 组件。
+ * 只针对 H5 的自定义元素；小程序端用 vite.config 的条件编译另行处理。
+ */
+/* #ifdef H5 */
+uni-tabbar,
+.uni-tabbar,
+.uni-tabbar-bottom,
+.uni-tabbar-top {
+  display: none !important;
+}
+/* #endif */
 </style>

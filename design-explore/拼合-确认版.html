@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拼合版 · 药丸tab + 摇动反馈 + 动态岛</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f6fa;
+  --card:#ffffff;
+  --ink:#17202e;
+  --ink-2:#5a6478;
+  --ink-3:#98a1b3;
+  --navy:#14213d;
+  --brick:#a6402c;
+  --line:rgba(20,33,61,.08);
+  --shadow:0 8px 30px rgba(20,33,61,.08);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --smooth:cubic-bezier(.22,1,.36,1);
+}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#e7e9f0;display:flex;justify-content:center;padding:20px;min-height:100vh}
+.phone{width:390px;height:844px;background:var(--bg);overflow:hidden;position:relative;border-radius:32px;box-shadow:0 16px 60px rgba(20,33,61,.22);color:var(--ink);user-select:none}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;position:relative;z-index:30}
+
+/* ═══════ 11 动态岛 ═══════ */
+.island{position:absolute;top:44px;left:50%;z-index:40;transform:translateX(-50%);width:246px;height:44px;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.28);transition:width .45s var(--spring),height .45s var(--spring),border-radius .45s var(--spring);cursor:pointer}
+.island-shell{position:absolute;inset:0;background:#0a0a0c;border-radius:24px;transition:border-radius .45s var(--spring),background .3s;overflow:hidden}
+.island.open{width:340px;height:252px;border-radius:28px}
+.island.open .island-shell{border-radius:28px;background:rgba(10,10,12,.94);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1)}
+.compact,.detail{position:absolute;inset:0;z-index:2;transition:opacity .2s ease-out,filter .2s ease-out}
+.detail{opacity:0;filter:blur(6px);pointer-events:none;padding:20px 22px;color:#fff}
+.island.open .compact{opacity:0;filter:blur(6px);pointer-events:none}
+.island.open .detail{opacity:1;filter:blur(0);pointer-events:auto;transition:opacity .25s ease-out .1s,filter .25s ease-out .1s}
+.ic{display:flex;align-items:center;gap:8px;padding:0 14px;height:44px;white-space:nowrap}
+.ic-dot{width:7px;height:7px;border-radius:50%;background:#e0714f;box-shadow:0 0 10px rgba(224,113,79,.8);flex-shrink:0;animation:blip 2s ease-in-out infinite}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.4}}
+.ic-t{font-size:11px;color:#fff;font-weight:600}
+.ic-sep{width:1px;height:12px;background:rgba(255,255,255,.2)}
+.ic-v{font-size:12px;color:#e0714f;font-weight:800;margin-left:auto;font-variant-numeric:tabular-nums}
+.id-h{font-size:9px;letter-spacing:2px;color:#e0714f;font-weight:700}
+.id-t{font-size:30px;font-weight:800;margin-top:8px;letter-spacing:-1px}
+.id-m{font-size:11px;color:rgba(255,255,255,.55);margin-top:4px}
+.id-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.id-cell{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 14px}
+.id-cell b{display:block;font-size:19px;font-weight:800}
+.id-cell span{font-size:9px;color:rgba(255,255,255,.5);display:block;margin-top:3px}
+.id-venue{font-size:11px;color:rgba(255,255,255,.7);margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+
+/* ═══════ 页面容器 + blur 换页 ═══════ */
+.pages{position:absolute;inset:44px 0 78px;z-index:2}
+.page{position:absolute;inset:0;overflow:hidden;opacity:0;filter:blur(8px);pointer-events:none;transition:opacity .15s ease-out,filter .15s ease-out;padding:0 22px}
+.page.active{opacity:1;filter:blur(0);pointer-events:auto;transition:opacity .25s ease-out .08s,filter .25s ease-out .08s}
+.topbar{padding:66px 2px 0;display:flex;align-items:center;justify-content:space-between}
+.tb-date{font-size:11px;color:var(--ink-2);font-weight:600;letter-spacing:.3px}
+.tb-date b{color:var(--navy);font-weight:700}
+.tb-status{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--brick);background:rgba(166,64,44,.07);padding:5px 10px;border-radius:20px}
+.tb-status i{width:6px;height:6px;border-radius:50%;background:var(--brick);font-style:normal;animation:blip 2s ease-in-out infinite}
+.hello{padding:10px 2px 12px;display:flex;align-items:center;justify-content:space-between}
+.hi{font-size:12px;color:var(--ink-3)}
+.nm{font-size:25px;font-weight:800;margin-top:2px;letter-spacing:-.5px}
+.mt{font-size:11px;color:var(--ink-3);margin-top:5px}
+.ava{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,var(--navy),var(--brick));display:flex;align-items:center;justify-content:center;color:#fff;font-size:21px;font-weight:700}
+
+/* ═══════ 16 摇动反馈卡片 ═══════ */
+.sway-card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line);padding:15px 18px;margin-bottom:10px;will-change:transform;touch-action:pan-y}
+.sc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sc-t{font-size:14px;font-weight:700}
+.sc-x{font-size:10px;color:var(--ink-3)}
+.att-row{display:flex;align-items:center;gap:18px}
+.ring{width:82px;height:82px;border-radius:50%;background:conic-gradient(var(--brick) 0 78%,#eef0f6 78% 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0;transform:rotate(-90deg)}
+.ring-in{width:64px;height:64px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(90deg)}
+.ring-n{font-size:22px;font-weight:800;letter-spacing:-1px}
+.ring-l{font-size:9px;color:var(--ink-3)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}
+.st{background:#f7f8fb;border-radius:12px;padding:8px;text-align:center}
+.st b{display:block;font-size:16px;font-weight:700}
+.st span{font-size:9px;color:var(--ink-3)}
+.next-card{background:linear-gradient(140deg,var(--navy),#2b3f68);color:#fff;border-color:transparent}
+.next-card .sc-t{color:#fff}
+.nx-tag{display:inline-block;font-size:9px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:20px}
+.nx-time{font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:12px}
+.nx-date{font-size:11px;color:rgba(255,255,255,.72);margin-top:4px}
+.nx-venue{font-size:11px;color:rgba(255,255,255,.85);margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.ann-t{font-size:10px;color:var(--brick);font-weight:700}
+.ann-h{font-size:14px;font-weight:700;margin-top:7px}
+.ann-b{font-size:11px;color:var(--ink-2);margin-top:6px;line-height:1.5}
+.sway-hint{text-align:center;font-size:9px;color:var(--ink-3);margin:6px 0 0}
+
+/* 其他 tab 的简洁内容 */
+.plain-head{padding:68px 2px 20px}
+.plain-head b{font-size:25px;font-weight:800;display:block}
+.plain-head span{font-size:11px;color:var(--ink-3);display:block;margin-top:4px}
+.row-card{background:#fff;border-radius:18px;border:1px solid var(--line);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)}
+.row-card b{font-size:13px;display:block}
+.row-card span{font-size:11px;color:var(--ink-3);display:block;margin-top:5px}
+.ai-orb{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8a7fd8,#a6402c 60%,#14213d);margin:60px auto 30px;box-shadow:0 0 60px rgba(166,64,44,.3);animation:orbfloat 4s ease-in-out infinite}
+@keyframes orbfloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.04)}}
+
+/* ═══════ 14 药丸滑块 tab（轻量版）═══════ */
+.nav{position:absolute;bottom:0;left:0;right:0;height:82px;background:rgba(255,255,255,.97);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-start;padding-top:10px;z-index:30;backdrop-filter:blur(12px)}
+.nav .tab{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:var(--ink-3);transition:color .25s;cursor:pointer;padding:6px 0 0}
+.nav .tab.on{color:var(--navy);font-weight:700}
+.nav .tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--spring),stroke .25s}
+.nav .tab.on svg{stroke:var(--brick);transform:translateY(-2px) scale(1.08)}
+/* 药丸只托图标，不吞文字：小胶囊在图标背后 */
+.ind{position:absolute;top:14px;left:0;height:34px;width:56px;background:rgba(20,33,61,.06);border-radius:17px;z-index:1;transition:transform .4s var(--spring),width .4s var(--spring)}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+
+  <!-- 11 动态岛 -->
+  <div class="island" id="island">
+    <div class="island-shell"></div>
+    <div class="compact" id="ic">
+      <div class="ic"><span class="ic-dot"></span><span class="ic-t">下一场 · 还有 2 天</span><span class="ic-sep"></span><span class="ic-v">78%</span></div>
+    </div>
+    <div class="detail" id="id">
+      <div class="id-h">NEXT SESSION</div>
+      <div class="id-t">19:00</div>
+      <div class="id-m">12 月 4 日 周四 · 19:00–21:00</div>
+      <div class="id-grid">
+        <div class="id-cell"><b>78%</b><span>出勤率</span></div>
+        <div class="id-cell"><b>25 号</b><span>主攻</span></div>
+      </div>
+      <div class="id-venue">📍 体育馆二楼 · 记得带护膝</div>
+    </div>
+  </div>
+
+  <div class="pages">
+    <!-- 首页 -->
+    <div class="page active" data-page="0">
+      <div class="topbar">
+        <div class="tb-date">12 月 2 日 <b>周三</b> · 本周训练 2 次</div>
+        <div class="tb-status"><i></i>球队状态正常</div>
+      </div>
+      <div class="hello">
+        <div><div class="hi">晚上好</div><div class="nm">宋智宇</div><div class="mt">25 号主攻 · 信工院排球队</div></div>
+        <div class="ava">宋</div>
+      </div>
+      <div class="sway-card">
+        <div class="sc-h"><span class="sc-t">我的出勤</span><span class="sc-x">请假记录 ›</span></div>
+        <div class="att-row">
+          <div class="ring"><div class="ring-in"><span class="ring-n">78%</span><span class="ring-l">出勤率</span></div></div>
+          <div class="stats">
+            <div class="st"><b>14</b><span>出勤</span></div><div class="st"><b>2</b><span>迟到</span></div>
+            <div class="st"><b>2</b><span>请假</span></div><div class="st"><b>1</b><span>缺勤</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="sway-card next-card">
+        <div class="sc-h"><span class="sc-t">下一场训练</span><span class="nx-tag">还有 2 天</span></div>
+        <div class="nx-time">19:00</div>
+        <div class="nx-date">12 月 4 日 周四 · 19:00–21:00</div>
+        <div class="nx-venue">📍 体育馆二楼 · 带护膝</div>
+      </div>
+      <div class="sway-card">
+        <div class="ann-t">训练 · 置顶 · 2 小时前</div>
+        <div class="ann-h">周三晚训练照常，注意热身</div>
+        <div class="ann-b">19:00 体育馆二楼，带好护膝。</div>
+      </div>
+      <p class="sway-hint">← 快速左右晃动卡片试试 →</p>
+    </div>
+
+    <!-- 通知 -->
+    <div class="page" data-page="1">
+      <div class="plain-head"><b>通知</b><span>队内消息都在这里</span></div>
+      <div class="row-card"><b>周三晚训练照常，注意热身</b><span>教练组 · 2 小时前 · 置顶</span></div>
+      <div class="row-card"><b>本周训练时间调整到 19:00</b><span>教练组 · 昨天</span></div>
+      <div class="row-card"><b>队服尺码统计</b><span>队长 · 3 天前</span></div>
+    </div>
+
+    <!-- 我的 -->
+    <div class="page" data-page="2">
+      <div class="plain-head"><b>我的</b><span>宋智宇 · 25 号主攻</span></div>
+      <div class="row-card"><b>出勤率 78%</b><span>14 出勤 / 2 迟到 / 2 请假 / 1 缺勤</span></div>
+      <div class="row-card"><b>六维能力</b><span>发球 · 一传 · 二传 · 扣球 · 拦网 · 防守</span></div>
+      <div class="row-card"><b>教练评价</b><span>一传稳定性进步明显，继续加油</span></div>
+    </div>
+
+    <!-- AI -->
+    <div class="page" data-page="3">
+      <div class="plain-head"><b>AI 助手</b><span>问训练、队规、技术动作</span></div>
+      <div class="ai-orb"></div>
+      <div class="row-card"><b>下次训练是什么时候？</b><span>基于球队真实数据回答</span></div>
+      <div class="row-card"><b>我这学期出勤率多少？</b><span>不用翻记录，直接问</span></div>
+    </div>
+  </div>
+
+  <!-- 14 药丸滑块 -->
+  <div class="nav" id="nav">
+    <div class="ind" id="ind"></div>
+    <div class="tab on">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>首页
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>通知
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>我的
+    </div>
+    <div class="tab">
+      <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>AI
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══ 11 动态岛：触摸展开 ══ */
+const island=document.getElementById('island');
+let isY=0,isT=0,isMoved=false;
+island.addEventListener('touchstart',e=>{isT=e.touches[0].clientY;isMoved=false;},{passive:true});
+island.addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientY-isT)>12)isMoved=true;},{passive:true});
+island.addEventListener('touchend',e=>{if(!isMoved)island.classList.toggle('open');},{passive:true});
+island.addEventListener('click',()=>island.classList.toggle('open'));
+
+/* ══ 16 摇动反馈：横向速度阈值 + 弹性回位 ══ */
+const phone=document.getElementById('phone');
+let lastX=0,lastT=0,impulse=0,raf=null,active=null;
+phone.addEventListener('touchstart',e=>{
+  if(island.contains(e.target)||document.getElementById('nav').contains(e.target))return;
+  lastX=e.touches[0].clientX;lastT=Date.now();impulse=0;
+  active=e.target.closest('.sway-card');
+},{passive:true});
+phone.addEventListener('touchmove',e=>{
+  if(active){
+    const x=e.touches[0].clientX,t=Date.now(),dt=Math.max(1,t-lastT);
+    const v=(x-lastX)/dt; // px/ms
+    if(Math.abs(v)>=0.45) impulse=Math.max(-5,Math.min(5,v*6));
+    lastX=x;lastT=t;
+    if(raf){cancelAnimationFrame(raf);raf=null;}
+    spin();
+  }
+},{passive:true});
+function spin(){
+  const cards=document.querySelectorAll('.page.active .sway-card');
+  let v=impulse,angle=0;
+  function frame(){
+    angle+=v;v*=0.82;
+    // 夹到 ±14°，再多就是转飞不是果冻
+    if(angle>14){angle=14;v=-Math.abs(v)*0.4}
+    if(angle<-14){angle=-14;v=Math.abs(v)*0.4}
+    if(Math.abs(v)<0.12&&Math.abs(angle)<0.3){
+      cards.forEach(c=>c.style.transform='');raf=null;return;
+    }
+    cards.forEach((c,i)=>{c.style.transform=`rotate(${angle*(1+i*0.12)}deg) translateX(${angle*0.5}px)`});
+    raf=requestAnimationFrame(frame);
+  }
+  if(!raf)raf=requestAnimationFrame(frame);
+}
+phone.addEventListener('touchend',()=>{
+  if(!active)return;
+  active=null;impulse=0;
+  // 先停掉 rAF，否则它会和 CSS transition 抢着写 transform
+  if(raf){cancelAnimationFrame(raf);raf=null;}
+  document.querySelectorAll('.sway-card').forEach(c=>{
+    c.style.transition='transform .5s cubic-bezier(.34,1.56,.64,1)';
+    c.style.transform='';
+    setTimeout(()=>{c.style.transition='';},520);
+  });
+},{passive:true});
+
+/* ══ 14 药丸滑块 + blur 换页 ══ */
+const nav=document.getElementById('nav'),ind=document.getElementById('ind');
+const tabs=[...nav.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
+function moveInd(i,animate=true){
+  const t=tabs[i];
+  if(!animate)ind.style.transition='none';
+  // 药丸是 56px 固定宽，对准 tab 中心（图标在那里），不再吞整行文字
+  const w=56;
+  ind.style.transform=`translateX(${t.offsetLeft+(t.offsetWidth-w)/2}px)`;
+  if(!animate){void ind.offsetWidth;ind.style.transition='';}
+}
+function go(i){
+  tabs.forEach((t,k)=>t.classList.toggle('on',k===i));
+  pages.forEach((p,k)=>p.classList.toggle('active',k===i));
+  moveInd(i);
+}
+tabs.forEach((t,i)=>{
+  let x0=0,moved=false;
+  t.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;moved=false;},{passive:true});
+  t.addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientX-x0)>12)moved=true;},{passive:true});
+  t.addEventListener('touchend',e=>{if(!moved)go(i);e.preventDefault();},{passive:false});
+  t.addEventListener('click',()=>go(i));
+});
+window.addEventListener('load',()=>moveInd(0,false));
+window.addEventListener('resize',()=>moveInd(tabs.findIndex(t=>t.classList.contains('on')),false));
+</script>
+</body>
+</html>

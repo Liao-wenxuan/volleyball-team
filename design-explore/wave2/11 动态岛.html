@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>11 动态岛 · 队员端首页</title>
+<style>
+:root{
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
+  --smooth:cubic-bezier(0.22,1,0.36,1);
+  --brick:#c1443b;
+  --ink:#1b2433;
+  --muted:#8a93a2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#dfe3ea;color:var(--ink);
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;
+  background:#f7f8fa;box-shadow:0 40px 90px rgba(22,28,40,.24),0 0 0 1px rgba(0,0,0,.04);
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#2a3344;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#2a3344;}
+
+/* 页面主体：安静 */
+.page{padding:132px 22px 96px;}
+.kicker{font-size:11px;letter-spacing:1.6px;color:var(--muted);}
+h1{margin:8px 0 6px;font-size:27px;line-height:1.2;font-weight:800;letter-spacing:-.5px;}
+.identity{display:flex;align-items:center;gap:9px;font-size:12px;color:#667085;}
+.no{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:var(--brick);color:#fff;font-size:13px;font-weight:800;}
+.card{background:#fff;border:1px solid #edeef1;border-radius:18px;padding:17px 18px;margin-top:14px;box-shadow:0 6px 18px rgba(28,36,48,.03);}
+.row{display:flex;align-items:center;justify-content:space-between;}
+.label{font-size:12px;color:var(--muted);letter-spacing:.5px;}
+.pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#f2f3f6;color:#6b7484;}
+.pill.hot{background:#fbecea;color:var(--brick);}
+.big{margin:6px 0 10px;font-size:40px;line-height:1;font-weight:800;letter-spacing:-1.5px;color:var(--ink);}
+.big small{font-size:17px;letter-spacing:0;margin-left:2px;color:var(--brick);}
+.bar{height:7px;border-radius:4px;background:#eef0f3;overflow:hidden;}
+.bar i{display:block;width:78%;height:100%;border-radius:4px;background:var(--brick);}
+.subs{margin-top:10px;font-size:11.5px;color:#8a93a2;line-height:1.5;}
+.title{font-size:15.5px;font-weight:700;line-height:1.45;margin:9px 0 4px;}
+.desc{font-size:12px;color:#7d8695;line-height:1.6;}
+.tag{font-size:11px;font-weight:700;color:var(--brick);}
+
+/* 灵动岛：唯一亮点动效 */
+.island{position:absolute;top:52px;left:0;right:0;z-index:30;display:flex;justify-content:center;pointer-events:none;}
+.island-shell{
+  position:relative;pointer-events:auto;width:252px;height:46px;border-radius:999px;overflow:hidden;
+  background:#08090c;border:1px solid rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
+  box-shadow:0 12px 34px rgba(8,10,15,.32);
+  transition:width 250ms var(--spring),height 250ms var(--spring),border-radius 250ms var(--spring),
+             background 250ms var(--smooth),transform 250ms var(--spring);
+  will-change:width,height,transform;
+}
+.island-shell.press{transform:scale(.965);transition:transform 150ms var(--smooth);}
+.island.open .island-shell{
+  width:342px;height:288px;border-radius:26px;
+  background:rgba(14,16,21,.86);border-color:rgba(255,255,255,.14);
+  box-shadow:0 26px 60px rgba(8,10,15,.4);
+}
+.layer{position:absolute;inset:0;transition:opacity 250ms var(--smooth),filter 250ms var(--smooth),transform 250ms var(--smooth);}
+.compact{display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#fff;font-size:12.5px;}
+.compact .left{display:flex;align-items:center;gap:9px;white-space:nowrap;}
+.cdot{width:7px;height:7px;border-radius:50%;background:#e87067;box-shadow:0 0 0 4px rgba(232,112,103,.16);}
+.cnum{font-size:15px;font-weight:800;color:#f08a81;letter-spacing:-.3px;}
+.detail{width:342px;height:288px;padding:20px 22px;color:#fff;opacity:0;filter:blur(8px);transform:translateY(-8px);pointer-events:none;}
+.island.open .detail{opacity:1;filter:blur(0);transform:translateY(0);pointer-events:auto;transition-delay:70ms;}
+.island.open .compact{opacity:0;filter:blur(6px);transform:translateY(-6px);pointer-events:none;}
+.d-head{display:flex;align-items:center;justify-content:space-between;}
+.d-label{font-size:12px;color:#aeb4bf;letter-spacing:.6px;}
+.d-pill{font-size:11px;font-weight:700;color:#ffd9d4;background:rgba(193,68,59,.28);border:1px solid rgba(232,112,103,.35);padding:5px 10px;border-radius:999px;}
+.d-date{margin-top:20px;font-size:22px;font-weight:800;letter-spacing:-.3px;}
+.d-date b{font-size:13px;font-weight:600;color:#aeb4bf;margin-left:5px;}
+.d-time{margin-top:4px;font-size:15px;color:#e7e9ee;font-variant-numeric:tabular-nums;}
+.d-meta{margin-top:10px;font-size:12px;color:#aeb4bf;}
+.d-line{height:1px;background:rgba(255,255,255,.12);margin:18px 0 16px;}
+.d-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:11px 0 9px;}
+.d-bar i{display:block;width:78%;height:100%;border-radius:4px;background:#e87067;}
+.d-subs{font-size:11px;color:#aeb4bf;line-height:1.5;}
+.hint{position:absolute;top:106px;left:0;right:0;text-align:center;font-size:11px;color:#a7aeba;z-index:5;
+  transition:opacity 250ms var(--smooth);}
+.island.open ~ .hint{opacity:0;}
+
+/* 底部 tab */
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;z-index:20;display:flex;align-items:stretch;
+  background:rgba(255,255,255,.94);border-top:1px solid #e8eaee;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:11px;color:#9aa3b2;user-select:none;-webkit-user-select:none;transition:color 250ms var(--smooth);}
+.tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:var(--brick);font-weight:700;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="2.5" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+
+  <div class="island" id="island">
+    <div class="island-shell" id="shell">
+      <div class="layer compact" id="compact">
+        <span class="left"><i class="cdot"></i>下一场训练 · 还有 2 天</span>
+        <span class="cnum">78%</span>
+      </div>
+      <div class="layer detail" id="detail" aria-hidden="true">
+        <div class="d-head"><span class="d-label">下一场训练</span><span class="d-pill">还有 2 天</span></div>
+        <div class="d-date">12 月 4 日<b>周四</b></div>
+        <div class="d-time">19:00–21:00</div>
+        <div class="d-meta">体育馆二楼 · 带护膝</div>
+        <div class="d-line"></div>
+        <div class="d-head"><span class="d-label">本赛季出勤率</span><span class="cnum" style="font-size:20px">78%</span></div>
+        <div class="d-bar"><i></i></div>
+        <div class="d-subs">14 出勤 · 2 迟到 · 2 请假 · 1 缺勤</div>
+      </div>
+    </div>
+  </div>
+  <div class="hint">轻点灵动岛，展开训练详情</div>
+
+  <div class="page">
+    <div class="kicker">信工院排球队 · 队员端</div>
+    <h1>晚上好，宋智宇</h1>
+    <div class="identity"><span class="no">25</span><span>主攻</span><span>·</span><span>信工院排球队</span></div>
+
+    <div class="card">
+      <div class="row"><span class="label">本赛季出勤率</span><span class="pill">近 18 场</span></div>
+      <div class="big">78<small>%</small></div>
+      <div class="bar"><i></i></div>
+      <div class="subs">14 出勤 · 2 迟到 · 2 请假 · 1 缺勤</div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span class="label">下一场训练</span><span class="pill hot">还有 2 天</span></div>
+      <div class="title">12 月 4 日 周四　19:00–21:00</div>
+      <div class="desc">体育馆二楼 · 带护膝</div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span class="tag">置顶公告</span><span class="label">教练组 · 2 小时前</span></div>
+      <div class="title">周三晚训练照常，注意热身</div>
+      <div class="desc">19:00 体育馆二楼，带好护膝</div>
+    </div>
+  </div>
+
+  <nav class="nav" id="nav">
+    <div class="tab on" data-name="首页"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+    <div class="tab" data-name="通知"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+    <div class="tab" data-name="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+    <div class="tab" data-name="AI"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+  </nav>
+</div>
+
+<script>
+(function(){
+  var lastTouch = 0;
+  function bindTap(el, fn, pressEl){
+    var sx=0, sy=0, st=0, cancelled=false;
+    el.addEventListener('touchstart', function(e){
+      var t=e.changedTouches[0]; sx=t.clientX; sy=t.clientY; st=Date.now(); cancelled=false;
+      if(pressEl) pressEl.classList.add('press');
+    }, {passive:true});
+    el.addEventListener('touchmove', function(e){
+      var t=e.touches[0];
+      if(Math.abs(t.clientX-sx)>14 || Math.abs(t.clientY-sy)>14) cancelled=true;
+    }, {passive:true});
+    el.addEventListener('touchend', function(e){
+      var t=e.changedTouches[0]; lastTouch=Date.now();
+      if(pressEl) pressEl.classList.remove('press');
+      if(!cancelled && Math.abs(t.clientX-sx)<14 && Math.abs(t.clientY-sy)<14 && Date.now()-st<700){
+        e.preventDefault(); fn();
+      }
+    }, {passive:false});
+    el.addEventListener('touchcancel', function(){ if(pressEl) pressEl.classList.remove('press'); }, {passive:true});
+    el.addEventListener('click', function(){ if(Date.now()-lastTouch<800) return; fn(); });
+  }
+
+  var island=document.getElementById('island');
+  var shell=document.getElementById('shell');
+  var detail=document.getElementById('detail');
+  var open=false;
+  bindTap(island, function(){
+    open=!open;
+    island.classList.toggle('open', open);
+    detail.setAttribute('aria-hidden', open?'false':'true');
+  }, shell);
+
+  var tabs=document.querySelectorAll('#nav .tab');
+  Array.prototype.forEach.call(tabs, function(tab){
+    bindTap(tab, function(){
+      Array.prototype.forEach.call(tabs, function(t){ t.classList.remove('on'); });
+      tab.classList.add('on');
+    });
+  });
+})();
+</script>
+</body>
+</html>

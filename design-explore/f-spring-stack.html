@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 弹性堆叠</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#e8e6f0;display:flex;justify-content:center;padding:20px;height:100vh;overflow:hidden}
+.phone{width:390px;height:844px;background:#f4f2f9;overflow:hidden;position:relative;border-radius:32px;box-shadow:0 12px 48px rgba(60,40,100,.2);color:#2a2340;touch-action:pan-y}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:13px;font-weight:600;position:relative;z-index:5}
+/* 流体背景 blob */
+.blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.35;z-index:0}
+.b1{width:220px;height:220px;background:#7b6fd8;left:-70px;top:-40px;animation:float1 8s ease-in-out infinite}
+.b2{width:180px;height:180px;background:#e0714f;right:-60px;top:180px;animation:float2 9s ease-in-out infinite}
+.b3{width:160px;height:160px;background:#5fb8a8;left:-50px;top:520px;animation:float3 10s ease-in-out infinite}
+@keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,30px) scale(1.1)}}
+@keyframes float2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,40px) scale(1.15)}}
+@keyframes float3{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-30px)}}
+.hello{padding:12px 24px 18px;position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center}
+.hi{font-size:12px;color:#8a82a3}
+.nm{font-size:26px;font-weight:800;margin-top:2px;letter-spacing:-.5px}
+.mt{font-size:11px;color:#8a82a3;margin-top:5px}
+.ava{width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#7b6fd8,#e0714f);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:700;box-shadow:0 8px 24px rgba(123,111,216,.35);animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+/* 卡片堆叠区：可拖拽 */
+.stack{position:relative;height:300px;margin:0 24px;z-index:2;perspective:1000px}
+.sc{position:absolute;left:0;right:0;border-radius:28px;padding:22px;box-shadow:0 16px 40px rgba(60,40,100,.16);transition:transform .45s cubic-bezier(.34,1.56,.64,1);cursor:grab;user-select:none}
+.sc:active{cursor:grabbing}
+/* 后层卡 */
+.sc.back2{height:250px;top:16px;left:12px;right:12px;background:#ddd8ec;transform:rotate(-5deg) scale(.94);z-index:1}
+.sc.back1{height:250px;top:8px;left:6px;right:6px;background:#e9e4f3;transform:rotate(3deg) scale(.97);z-index:2}
+/* 主卡 */
+.sc.front{height:260px;top:0;background:linear-gradient(140deg,#3b3568,#5b4f9e);color:#fff;z-index:3;overflow:hidden}
+.sc.front::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(224,113,79,.4),transparent 65%);right:-50px;top:-50px;animation:glow 3s ease-in-out infinite}
+@keyframes glow{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.fc-tag{display:inline-block;font-size:10px;background:rgba(255,255,255,.18);padding:5px 12px;border-radius:20px;letter-spacing:1px;position:relative;z-index:1}
+.fc-time{font-size:44px;font-weight:800;letter-spacing:-2px;margin-top:16px;position:relative;z-index:1}
+.fc-date{font-size:12px;color:rgba(255,255,255,.75);margin-top:4px;position:relative;z-index:1}
+.fc-venue{font-size:12px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16);position:relative;z-index:1}
+.fc-hint{position:absolute;bottom:18px;left:22px;font-size:10px;color:rgba(255,255,255,.5);z-index:1;display:flex;align-items:center;gap:6px}
+.drag-dots{display:inline-flex;gap:3px}
+.drag-dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.5)}
+/* 出勤小卡 */
+.att{position:relative;z-index:2;margin:14px 24px 0;background:#fff;border-radius:24px;padding:16px 20px;box-shadow:0 10px 30px rgba(60,40,100,.08);animation:pop .6s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.att-h{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:14px}
+.att-h span:last-child{font-size:10px;color:#a29ab8;font-weight:400}
+.att-row{display:flex;align-items:center;gap:18px}
+.ring{width:80px;height:80px;border-radius:50%;background:conic-gradient(#e0714f 0 78%,#eeebf5 78% 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0;transform:rotate(-90deg)}
+.ring-in{width:62px;height:62px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(90deg)}
+.ring-n{font-size:21px;font-weight:800}
+.ring-l{font-size:9px;color:#a29ab8}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}
+.st{background:#f7f5fb;border-radius:12px;padding:8px;text-align:center;transition:transform .2s}
+.st:hover{transform:translateY(-3px)}
+.st b{display:block;font-size:16px;font-weight:700}
+.st span{font-size:9px;color:#a29ab8}
+/* 公告：弹簧按钮 */
+.ann{position:relative;z-index:2;margin:12px 24px 0;background:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 8px 24px rgba(60,40,100,.06);display:flex;align-items:center;gap:14px}
+.ann-ic{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#7b6fd8,#e0714f);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;flex-shrink:0;animation:wiggle 4s ease-in-out infinite}
+@keyframes wiggle{0%,85%,100%{transform:rotate(0)}88%{transform:rotate(-10deg)}92%{transform:rotate(10deg)}96%{transform:rotate(-6deg)}}
+.ann-tx{flex:1;min-width:0}
+.ann-tx b{font-size:13px;display:block}
+.ann-tx span{font-size:10px;color:#a29ab8;display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arrow{color:#7b6fd8;font-size:18px;transition:transform .2s}
+.ann:hover .arrow{transform:translateX(4px)}
+/* tab */
+.tab{position:absolute;bottom:0;left:0;right:0;height:78px;background:rgba(255,255,255,.92);border-top:1px solid #e8e4f0;display:flex;justify-content:space-around;align-items:center;padding-bottom:18px;z-index:10;backdrop-filter:blur(10px)}
+.t{text-align:center;font-size:10px;color:#a29ab8;cursor:pointer;transition:.2s}
+.t.on{color:#7b6fd8;font-weight:700}
+.t i{display:block;font-size:21px;font-style:normal;margin-bottom:3px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.t.on i{transform:scale(1.15) translateY(-2px)}
+.t:active i{transform:scale(1.4)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+  <div class="hello">
+    <div><div class="hi">嗨，宋智宇 👋</div><div class="nm">今天也要打好球</div><div class="mt">25 号主攻 · 信工院排球队</div></div>
+    <div class="ava">宋</div>
+  </div>
+  <div class="stack" id="stack">
+    <div class="sc back2"></div>
+    <div class="sc back1"></div>
+    <div class="sc front" id="front">
+      <div class="fc-tag">▶ 下一场 · 还有 2 天</div>
+      <div class="fc-time">19:00</div>
+      <div class="fc-date">12 月 4 日 周四 · 19:00–21:00</div>
+      <div class="fc-venue">📍 体育馆二楼 · 记得带护膝</div>
+      <div class="fc-hint"><span class="drag-dots"><i></i><i></i><i></i></span>左右拖动卡片试试</div>
+    </div>
+  </div>
+  <div class="att">
+    <div class="att-h"><span>我的出勤</span><span>请假记录 ›</span></div>
+    <div class="att-row">
+      <div class="ring"><div class="ring-in"><span class="ring-n">78%</span><span class="ring-l">出勤率</span></div></div>
+      <div class="stats">
+        <div class="st"><b>14</b><span>出勤</span></div><div class="st"><b>2</b><span>迟到</span></div>
+        <div class="st"><b>2</b><span>请假</span></div><div class="st"><b>1</b><span>缺勤</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ann">
+    <div class="ann-ic">📢</div>
+    <div class="ann-tx"><b>周三晚训练照常，注意热身</b><span>教练组 · 2 小时前 · 置顶</span></div>
+    <div class="arrow">›</div>
+  </div>
+  <div class="tab">
+    <div class="t on"><i>⌂</i>首页</div><div class="t"><i>▤</i>通知</div><div class="t"><i>◉</i>我的</div><div class="t"><i>✦</i>AI</div>
+  </div>
+</div>
+<script>
+// 卡片拖拽 + 弹簧回弹
+const front=document.getElementById('front');let sx=0,dx=0,drag=false;
+front.addEventListener('pointerdown',e=>{drag=true;sx=e.clientX;front.style.transition='none'});
+window.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;front.style.transform=`translateX(${dx}px) rotate(${dx*.06}deg)`});
+window.addEventListener('pointerup',()=>{
+  if(!drag)return;drag=false;front.style.transition='transform .45s cubic-bezier(.34,1.56,.64,1)';
+  if(Math.abs(dx)>90){ // 甩出去后弹回来
+    front.style.transform=`translateX(${dx>0?400:-400}px) rotate(${dx>0?20:-20}deg)`;
+    setTimeout(()=>{front.style.transform='translateX(0) rotate(0)'},380);
+  }else front.style.transform='translateX(0) rotate(0)';
+  dx=0;
+});
+document.querySelectorAll('.t').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.t').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>07 玻璃层叠 · 队员端首页</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#d9d6ea 0%,#c6c2de 45%,#e7e4f2 100%);
+  color:#1e2a4a;
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;
+  background:linear-gradient(160deg,#f2f0fa 0%,#e7e4f2 55%,#dcd8ee 100%);
+  box-shadow:0 40px 90px rgba(40,32,80,.32),0 8px 24px rgba(40,32,80,.2);
+}
+/* 背景玻璃色斑（静态，安静） */
+.blob{position:absolute;border-radius:50%;filter:blur(6px);pointer-events:none;}
+.b1{width:250px;height:250px;left:-70px;top:80px;background:rgba(44,62,118,.16);}
+.b2{width:230px;height:230px;right:-80px;top:210px;background:rgba(150,128,205,.28);}
+.b3{width:200px;height:200px;left:110px;bottom:60px;background:rgba(196,68,59,.07);}
+/* 状态栏 */
+.statusbar{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#26345c;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#26345c;}
+/* 头部 */
+.head{position:relative;z-index:5;padding:18px 26px 8px;}
+.head .hi{font-size:13px;letter-spacing:1px;color:#6b7392;}
+.head h1{margin:6px 0 10px;font-size:27px;line-height:1.2;font-weight:700;color:#16223f;}
+.chiprow{display:flex;align-items:center;gap:8px;}
+.num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:#1e2a4a;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 14px rgba(30,42,74,.28);}
+.role{font-size:13px;color:#4c5680;}
+/* 玻璃层叠卡片 */
+.stack{position:relative;z-index:5;padding:12px 22px 0;}
+.glass-backdrop{position:absolute;left:14px;right:14px;top:0;bottom:14px;border-radius:26px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.6);pointer-events:none;}
+.glass-card{
+  position:relative;border-radius:22px;padding:18px 18px 16px;margin-bottom:14px;
+  background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 18px 40px rgba(38,34,82,.14),inset 0 1px 0 rgba(255,255,255,.85);
+  transform:translateZ(0);
+  transition:transform 250ms cubic-bezier(0.34,1.56,0.64,1),box-shadow 250ms cubic-bezier(0.34,1.56,0.64,1);
+  will-change:transform;
+  user-select:none;-webkit-user-select:none;
+}
+.glass-card.lift{transform:translateY(-7px) scale(1.018);box-shadow:0 30px 56px rgba(38,34,82,.22),inset 0 1px 0 rgba(255,255,255,.9);}
+.c3{z-index:7;}.c2{z-index:6;}.c1{z-index:5;}
+.card-top{display:flex;align-items:center;justify-content:space-between;}
+.label{font-size:12px;letter-spacing:1px;color:#6b7392;}
+.pill{padding:4px 10px;border-radius:999px;background:rgba(30,42,74,.1);color:#26345c;font-size:11px;font-weight:600;}
+.pill.navy{background:#1e2a4a;color:#fff;}
+.big{font-size:42px;font-weight:700;line-height:1.05;color:#16223f;margin:8px 0 10px;}
+.big small{font-size:20px;font-weight:600;margin-left:2px;}
+.bar{height:8px;border-radius:4px;background:rgba(30,42,74,.12);overflow:hidden;}
+.bar i{display:block;height:100%;width:78%;border-radius:4px;background:linear-gradient(90deg,#1e2a4a,#4360a8);}
+.subs{margin-top:10px;font-size:12px;color:#5a6488;line-height:1.5;}
+.title{font-size:18px;font-weight:700;color:#16223f;margin:8px 0 6px;line-height:1.35;}
+.meta{font-size:13px;color:#4c5680;line-height:1.6;}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#8b93b0;margin:0 5px 2px;}
+.tag{font-size:11px;font-weight:700;color:#c1443b;background:rgba(196,68,59,.1);padding:3px 8px;border-radius:8px;}
+.hint{font-size:11px;color:#7b83a2;margin-top:8px;}
+/* 底部导航 */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;z-index:9;
+  background:rgba(244,242,251,.72);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.7);display:flex;align-items:flex-start;padding-top:10px;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;color:#7b83a2;font-size:11px;user-select:none;-webkit-user-select:none;}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:#1e2a4a;font-weight:700;}
+.tab.on svg{stroke:#1e2a4a;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+
+  <div class="head">
+    <div class="hi">晚上好</div>
+    <h1>宋智宇</h1>
+    <div class="chiprow"><span class="num">25</span><span class="role">主攻 · 信工院排球队</span></div>
+  </div>
+
+  <div class="stack">
+    <div class="glass-backdrop"></div>
+
+    <div class="glass-card c1">
+      <div class="card-top"><span class="label">本赛季出勤率</span><span class="pill">近 18 场</span></div>
+      <div class="big">78<small>%</small></div>
+      <div class="bar"><i></i></div>
+      <div class="subs">14 出勤 <span class="dot"></span> 2 迟到 <span class="dot"></span> 2 请假 <span class="dot"></span> 1 缺勤</div>
+    </div>
+
+    <div class="glass-card c2">
+      <div class="card-top"><span class="label">下一场比赛</span><span class="pill navy">还有 2 天</span></div>
+      <div class="title">12 月 4 日 周四</div>
+      <div class="meta">19:00–21:00 <span class="dot"></span> 体育馆二楼<br>带护膝</div>
+    </div>
+
+    <div class="glass-card c3">
+      <div class="card-top"><span class="tag">置顶公告</span><span class="label">教练组 · 2 小时前</span></div>
+      <div class="title">周三晚训练照常，注意热身</div>
+      <div class="meta">19:00 体育馆二楼，带好护膝</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="tab on" data-i="0">
+      <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span>
+    </div>
+    <div class="tab" data-i="1">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span>
+    </div>
+    <div class="tab" data-i="2">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span>
+    </div>
+    <div class="tab" data-i="3">
+      <svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span>
+    </div>
+  </nav>
+</div>
+
+<script>
+/* touch 触摸驱动：点击抬升（spring） */
+function bindTap(el,fn){
+  let last=0;
+  el.addEventListener('touchend',function(e){last=Date.now();fn(e);},{passive:true});
+  el.addEventListener('click',function(e){if(Date.now()-last<600)return;fn(e);});
+}
+document.querySelectorAll('.glass-card').forEach(function(card){
+  card.addEventListener('touchstart',function(){card.classList.add('lift');},{passive:true});
+  ['touchend','touchcancel'].forEach(function(ev){card.addEventListener(ev,function(){card.classList.remove('lift');},{passive:true});});
+  /* 桌面预览：pointer 兼容*/
+  card.addEventListener('pointerenter',function(){card.classList.add('lift');});
+  card.addEventListener('pointerleave',function(){card.classList.remove('lift');});
+});
+document.querySelectorAll('.tab').forEach(function(t){
+  bindTap(t,function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>

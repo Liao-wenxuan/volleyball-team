@@ -1,0 +1,65 @@
+{
+  "nativeViewport": "390x844",
+  "candidates": [
+    {
+      "source": "baseline.html",
+      "name": "00 现状基线",
+      "baseline": true,
+      "concept": "白卡片堆叠，信息平铺，没有主次",
+      "typography": "系统无衬线",
+      "palette": ["#f7f8fa", "#14213d", "#a6402c"],
+      "traits": ["卡片列表", "信息等权", "藏青+砖红"]
+    },
+    {
+      "source": "a-data-dashboard.html",
+      "name": "01 球场数据流",
+      "concept": "暗色沉浸，把出勤率和下一场做成一眼可见的大数字，像运动 App 赛前面板",
+      "typography": "粗体无衬线 + 等宽数字",
+      "palette": ["#0d1424", "#e0714f", "#5ee0a0", "#eaf0ff"],
+      "traits": ["大数字主角", "暗色沉浸", "数据面板"]
+    },
+    {
+      "source": "b-editorial.html",
+      "name": "02 杂志编排",
+      "concept": "白底宋体大字，公告做头条，排版层级强，像球队内刊封面",
+      "typography": "宋体标题 + 无衬线正文",
+      "palette": ["#fbfaf7", "#1a1a1a", "#a6402c"],
+      "traits": ["杂志排版", "衬线大标题", "双栏数据"]
+    },
+    {
+      "source": "c-soft-cards.html",
+      "name": "03 柔和卡片",
+      "concept": "浅色大圆角 + 呼吸感，下一场训练做主卡，信息分组清楚，最像日常队友端",
+      "typography": "系统无衬线 + 中等字重",
+      "palette": ["#f5f6fa", "#1e2d4d", "#a6402c"],
+      "traits": ["柔和圆角", "主次分明", "呼吸感"]
+    },
+    {
+      "source": "d-arena-3d.html",
+      "name": "04 3D 球场",
+      "interactive": true,
+      "concept": "卡片跟随指针 3D 倾斜、出勤数字滚动、脉冲光圈、按钮涟漪、旋转球场网格",
+      "typography": "粗体无衬线 + 等宽数字",
+      "palette": ["#0a1020", "#e0714f", "#5ee0a0", "#e8eeff"],
+      "traits": ["3D 倾斜", "数字滚动", "涟漪反馈", "暗色沉浸"]
+    },
+    {
+      "source": "neon-broadcast.html",
+      "name": "05 霓虹转播",
+      "interactive": true,
+      "concept": "扫描线 + 霓虹发光 + LIVE 条，数字滚动、边框脉冲、数据条生长，像体育转播画面",
+      "typography": "超粗无衬线 + 等宽数字",
+      "palette": ["#070b12", "#4de0ff", "#ff3b5c", "#e8f4ff"],
+      "traits": ["扫描线", "霓虹发光", "数据条动画", "转播感"]
+    },
+    {
+      "source": "f-spring-stack.html",
+      "name": "06 弹性堆叠",
+      "interactive": true,
+      "concept": "卡片堆叠可拖拽甩动、弹簧回弹、流体背景漂浮、头像摆动，手感最活泼",
+      "typography": "圆润无衬线 + 中等字重",
+      "palette": ["#f4f2f9", "#7b6fd8", "#e0714f", "#2a2340"],
+      "traits": ["拖拽卡片", "弹簧回弹", "流体背景", "手势交互"]
+    }
+  ]
+}

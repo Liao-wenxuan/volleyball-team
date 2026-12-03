@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>14 药丸滑块 · 队员端首页</title>
+<style>
+:root{
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
+  --smooth:cubic-bezier(0.22,1,0.36,1);
+  --navy:#152747;
+  --brick:#c1443b;
+  --ink:#1b2433;
+  --muted:#8a93a2;
+  --line:#edf0f4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#dfe3ea;color:var(--ink);
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:#fff;
+  box-shadow:0 40px 90px rgba(20,28,44,.22),0 0 0 1px rgba(0,0,0,.04);
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#263045;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#263045;}
+.app{position:absolute;left:0;right:0;top:44px;bottom:0;}
+
+/* 亮点：页面切换 blur 交叉溶解（进 250ms / 出 150ms） */
+.pages{position:absolute;left:0;right:0;top:0;bottom:78px;overflow:hidden;}
+.page{
+  position:absolute;left:0;right:0;top:0;bottom:0;padding:22px 24px 16px;overflow:hidden;
+  opacity:0;filter:blur(8px);visibility:hidden;pointer-events:none;
+  transition:opacity 150ms var(--smooth),filter 150ms var(--smooth),visibility 0s linear 150ms;
+}
+.page.active{
+  opacity:1;filter:blur(0);visibility:visible;pointer-events:auto;
+  transition:opacity 250ms var(--smooth),filter 250ms var(--smooth),visibility 0s;
+}
+.kicker{font-size:11px;letter-spacing:1.4px;color:var(--muted);}
+.hrow{display:flex;align-items:center;gap:10px;margin-top:9px;}
+h1{margin:0;font-size:25px;line-height:1.25;font-weight:800;letter-spacing:-.5px;}
+.no{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--navy);color:#fff;font-size:12px;font-weight:800;}
+.identity{margin-top:8px;font-size:12px;color:#6b7484;display:flex;align-items:center;gap:8px;}
+.chip{padding:3px 9px;border-radius:999px;background:#f3f4f7;color:#5c6574;font-size:11px;font-weight:700;}
+.att{margin-top:22px;padding:16px;border-radius:16px;background:#fafbfc;border:1px solid var(--line);}
+.att-top{display:flex;align-items:baseline;justify-content:space-between;}
+.label{font-size:11.5px;color:var(--muted);letter-spacing:.3px;}
+.big{font-size:30px;line-height:1;font-weight:800;color:var(--navy);letter-spacing:-1px;}
+.bar{height:7px;border-radius:5px;background:#e9ecf1;overflow:hidden;margin-top:12px;}
+.bar i{display:block;width:78%;height:100%;border-radius:5px;background:var(--navy);}
+.legend{display:flex;justify-content:space-between;margin-top:11px;font-size:11px;color:#8a93a2;}
+.legend b{font-size:14px;color:var(--navy);font-weight:800;margin-right:2px;}
+.legend span:first-child b{color:var(--brick);}
+.card{margin-top:13px;padding:15px 16px;border-radius:16px;background:#fff;border:1px solid var(--line);}
+.card.hot{border-left:3px solid var(--brick);padding-left:14px;}
+.card.notice{background:#fcfcfd;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.pill{white-space:nowrap;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#f0f1f4;color:#6b7484;}
+.pill.hot{background:#fbecea;color:var(--brick);}
+.tag{font-size:11px;font-weight:800;color:var(--brick);letter-spacing:.3px;}
+.title{margin:9px 0 4px;font-size:14px;line-height:1.45;font-weight:700;}
+.desc{font-size:11.5px;line-height:1.5;color:#8a93a2;}
+.subhead{margin:2px 0 14px;font-size:19px;font-weight:800;}
+.listitem{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);}
+.dot{flex:0 0 8px;height:8px;border-radius:50%;background:var(--brick);margin-top:6px;}
+.dot.gray{background:#c9ced8;}
+.listitem .t{font-size:13.5px;font-weight:700;line-height:1.45;}
+.listitem .d{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px;}
+.profile{display:flex;align-items:center;gap:14px;padding:18px;border-radius:18px;background:var(--navy);color:#fff;}
+.avatar{flex:0 0 52px;height:52px;border-radius:16px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;}
+.profile .nm{font-size:17px;font-weight:800;}
+.profile .pb{font-size:11.5px;color:rgba(255,255,255,.68);margin-top:5px;}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:13px;}
+.grid div{padding:13px 14px;border-radius:14px;background:#fafbfc;border:1px solid var(--line);}
+.grid b{display:block;font-size:21px;color:var(--navy);font-weight:800;}
+.grid span{font-size:11px;color:var(--muted);}
+.ask{display:block;width:100%;text-align:left;padding:14px 15px;margin-top:10px;border-radius:14px;background:#fafbfc;border:1px solid var(--line);font-size:12.5px;color:#4d5768;}
+.ask b{display:block;color:var(--navy);font-size:13px;margin-bottom:3px;}
+.inputbar{margin-top:18px;padding:14px 16px;border-radius:999px;background:#f4f5f8;color:#a4acb9;font-size:12px;}
+
+/* 亮点：shared layoutId 药丸 indicator */
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;padding:8px 8px 6px;background:#fff;border-top:1px solid var(--line);z-index:20;}
+.ind{
+  position:absolute;left:0;top:8px;width:84px;height:56px;border-radius:19px;background:var(--navy);
+  box-shadow:0 8px 18px rgba(21,39,71,.20);will-change:transform,width;
+  transition:transform 250ms var(--spring),width 250ms var(--spring);
+}
+.tab{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;color:#98a1b0;user-select:none;-webkit-user-select:none;transition:color 250ms var(--smooth);}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:#fff;font-weight:700;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="2.5" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+  <div class="app">
+    <div class="pages" id="pages">
+      <!-- 首页 -->
+      <section class="page active">
+        <div class="kicker">信工院排球队 · 队员端</div>
+        <div class="hrow"><h1>晚上好，宋智宇</h1><span class="no">25</span></div>
+        <div class="identity"><span class="chip">主攻</span><span>信工院排球队</span></div>
+        <div class="att">
+          <div class="att-top"><span class="label">本赛季出勤率</span><span class="big">78%</span></div>
+          <div class="bar"><i></i></div>
+          <div class="legend"><span><b>14</b> 出勤</span><span><b>2</b> 迟到</span><span><b>2</b> 请假</span><span><b>1</b> 缺勤</span></div>
+        </div>
+        <div class="card hot">
+          <div class="row"><span class="label">下一场训练</span><span class="pill hot">还有 2 天</span></div>
+          <div class="title">12 月 4 日 周四 19:00–21:00</div>
+          <div class="desc">体育馆二楼 · 带护膝</div>
+        </div>
+        <div class="card notice">
+          <div class="row"><span class="tag">置顶公告</span><span class="label">教练组 · 2 小时前</span></div>
+          <div class="title">周三晚训练照常，注意热身</div>
+          <div class="desc">19:00 体育馆二楼，带好护膝</div>
+        </div>
+      </section>
+      <!-- 通知 -->
+      <section class="page">
+        <div class="kicker">信工院排球队 · 队员端</div>
+        <div class="subhead">通知</div>
+        <div class="card" style="margin-top:0;border-left:3px solid var(--brick);padding-left:14px;">
+          <div class="row"><span class="tag">置顶公告</span><span class="label">教练组 · 2 小时前</span></div>
+          <div class="title">周三晚训练照常，注意热身</div>
+          <div class="desc">19:00 体育馆二楼，带好护膝</div>
+        </div>
+        <div class="card" style="margin-top:12px;">
+          <div class="row"><span class="tag">训练提醒</span><span class="label">还有 2 天</span></div>
+          <div class="title">12 月 4 日 周四 19:00–21:00</div>
+          <div class="desc">体育馆二楼 · 带护膝</div>
+        </div>
+        <div class="listitem"><span class="dot gray"></span><div><div class="t">出勤统计已更新</div><div class="d">78% · 14 出勤 / 2 迟到 / 2 请假 / 1 缺勤</div></div></div>
+        <div class="listitem"><span class="dot gray"></span><div><div class="t">个人信息确认</div><div class="d">宋智宇 · 25 号 · 主攻 · 信工院排球队</div></div></div>
+      </section>
+      <!-- 我的 -->
+      <section class="page">
+        <div class="kicker">信工院排球队 · 队员端</div>
+        <div class="subhead">我的</div>
+        <div class="profile" style="margin-top:0;">
+          <div class="avatar">25</div>
+          <div><div class="nm">宋智宇</div><div class="pb">主攻 · 信工院排球队</div></div>
+        </div>
+        <div class="att" style="margin-top:14px;">
+          <div class="att-top"><span class="label">本赛季出勤率</span><span class="big">78%</span></div>
+          <div class="bar"><i></i></div>
+          <div class="legend"><span><b>14</b> 出勤</span><span><b>2</b> 迟到</span><span><b>2</b> 请假</span><span><b>1</b> 缺勤</span></div>
+        </div>
+        <div class="grid"><div><b>14</b><span>出勤次数</span></div><div><b>2</b><span>请假次数</span></div><div><b>2</b><span>迟到次数</span></div><div><b>1</b><span>缺勤次数</span></div></div>
+      </section>
+      <!-- AI -->
+      <section class="page">
+        <div class="kicker">信工院排球队 · 队员端</div>
+        <div class="subhead">AI 训练助手</div>
+        <div class="card" style="margin-top:0;">
+          <div class="label">基于你的赛季数据</div>
+          <div class="title">宋智宇 · 25 号 · 主攻</div>
+          <div class="desc">本赛季出勤率 78%，14 出勤 / 2 迟到 / 2 请假 / 1 缺勤</div>
+        </div>
+        <div class="ask"><b>下一场训练在哪里？</b>12 月 4 日 周四 19:00–21:00 · 体育馆二楼</div>
+        <div class="ask"><b>需要带什么？</b>带护膝，提前做好热身</div>
+        <div class="ask"><b>最新公告是什么？</b>周三晚训练照常，注意热身</div>
+        <div class="inputbar">问问训练安排…</div>
+      </section>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="ind" id="ind"></div>
+      <div class="tab on" data-i="0"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+      <div class="tab" data-i="1"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+      <div class="tab" data-i="2"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+      <div class="tab" data-i="3"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+    </nav>
+  </div>
+</div>
+<script>
+(function(){
+  var ind=document.getElementById('ind');
+  var tabs=Array.prototype.slice.call(document.querySelectorAll('#nav .tab'));
+  var pages=Array.prototype.slice.call(document.querySelectorAll('#pages .page'));
+  var lastTouch=0;
+
+  function place(tab,instant){
+    if(instant) ind.style.transition='none';
+    ind.style.width=(tab.offsetWidth-8)+'px';
+    ind.style.transform='translate3d('+(tab.offsetLeft+4)+'px,0,0)';
+    if(instant){ void ind.offsetWidth; ind.style.transition=''; }
+  }
+  function activate(i){
+    tabs.forEach(function(t,n){ t.classList.toggle('on',n===i); });
+    pages.forEach(function(p,n){ p.classList.toggle('active',n===i); });
+    place(tabs[i],false);
+  }
+  function bindTap(el,fn){
+    var sx=0,sy=0,st=0,moved=false;
+    el.addEventListener('touchstart',function(e){var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now();moved=false;},{passive:true});
+    el.addEventListener('touchmove',function(e){
+      var t=e.touches[0];
+      if(Math.abs(t.clientX-sx)>14||Math.abs(t.clientY-sy)>14) moved=true;
+    },{passive:true});
+    el.addEventListener('touchend',function(e){
+      var t=e.changedTouches[0];lastTouch=Date.now();
+      if(!moved&&Math.abs(t.clientX-sx)<14&&Math.abs(t.clientY-sy)<14&&Date.now()-st<700){e.preventDefault();fn();}
+    },{passive:false});
+    el.addEventListener('click',function(){ if(Date.now()-lastTouch<800) return; fn(); });
+  }
+  tabs.forEach(function(tab,i){ bindTap(tab,function(){ activate(i); }); });
+  place(tabs[0],true);
+  window.addEventListener('resize',function(){ place(tabs[tabs.findIndex? tabs.findIndex(function(t){return t.classList.contains('on');}) : 0],true); });
+})();
+</script>
+</body>
+</html>

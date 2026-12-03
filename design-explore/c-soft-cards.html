@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03 柔和卡片</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#eceef3;display:flex;justify-content:center;padding:20px}
+.phone{width:390px;height:844px;background:#f5f6fa;overflow:hidden;position:relative;border-radius:32px;box-shadow:0 12px 48px rgba(0,0,0,.12);color:#233}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:13px;font-weight:600}
+/* 柔和渐变问候 */
+.hello{padding:12px 24px 22px;display:flex;align-items:center;justify-content:space-between}
+.hello-l .hi{font-size:13px;color:#8b93a5}
+.hello-l .nm{font-size:25px;font-weight:700;margin-top:3px;letter-spacing:-.5px}
+.hello-l .mt{font-size:11px;color:#8b93a5;margin-top:6px}
+.avatar{width:56px;height:56px;border-radius:20px;background:linear-gradient(135deg,#6d7fb8,#a6402c);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:700;box-shadow:0 8px 20px rgba(109,127,184,.3)}
+.scroll{padding:0 20px}
+.card{background:#fff;border-radius:26px;box-shadow:0 6px 24px rgba(30,40,70,.06);padding:20px;margin-bottom:16px}
+/* 下一场：主卡 */
+.next{background:linear-gradient(140deg,#1e2d4d,#2e4068);color:#fff;position:relative;overflow:hidden}
+.next::after{content:"";position:absolute;width:180px;height:180px;background:radial-gradient(circle,rgba(166,64,44,.5),transparent 65%);right:-60px;top:-60px}
+.nx-h{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.nx-chip{font-size:10px;background:rgba(255,255,255,.16);padding:5px 10px;border-radius:20px;letter-spacing:.5px}
+.nx-cd{font-size:11px;color:rgba(255,255,255,.7);margin-left:auto}
+.nx-time{font-size:32px;font-weight:700;margin-top:14px;letter-spacing:-1px;position:relative;z-index:1}
+.nx-date{font-size:12px;color:rgba(255,255,255,.7);margin-top:4px;position:relative;z-index:1}
+.nx-venue{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.85);margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);position:relative;z-index:1}
+.nx-btns{display:flex;gap:10px;margin-top:16px;position:relative;z-index:1}
+.nx-btns div{flex:1;text-align:center;padding:11px 0;border-radius:14px;font-size:12px;font-weight:600}
+.nx-btns .g{background:rgba(255,255,255,.16);color:#fff}
+.nx-btns .s{background:#fff;color:#1e2d4d}
+/* 出勤：温柔环形 */
+.sec-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sec-t{font-size:15px;font-weight:700}
+.sec-x{font-size:11px;color:#a0a7b8}
+.att{display:flex;align-items:center;gap:20px}
+.ring{width:92px;height:92px;border-radius:50%;background:conic-gradient(#a6402c 0 78%,#eef0f6 78% 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ring-i{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-n{font-size:24px;font-weight:700;letter-spacing:-1px}
+.ring-l{font-size:9px;color:#a0a7b8;margin-top:2px}
+.att-r{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
+.stat{text-align:center;padding:8px 4px;background:#f7f8fb;border-radius:12px}
+.stat b{display:block;font-size:17px;font-weight:700}
+.stat span{font-size:10px;color:#a0a7b8}
+/* 通知 */
+.ann-t{font-size:12px;color:#a6402c;font-weight:600;display:flex;align-items:center;gap:6px}
+.ann-t::before{content:"";width:6px;height:6px;border-radius:50%;background:#a6402c}
+.ann-title{font-size:15px;font-weight:700;margin-top:10px;line-height:1.4}
+.ann-body{font-size:12px;color:#7b8497;margin-top:8px;line-height:1.6}
+.ann-foot{display:flex;justify-content:space-between;font-size:10px;color:#a0a7b8;margin-top:14px;padding-top:12px;border-top:1px solid #f0f1f5}
+/* 成长小条 */
+.log{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f1f5}
+.log:last-child{border:0}
+.log-dot{width:8px;height:8px;border-radius:50%;background:#6d7fb8;flex-shrink:0}
+.log-t{font-size:12px;flex:1}
+.log-v{font-size:11px;color:#a6402c;font-weight:600}
+/* tab */
+.tab{position:absolute;bottom:0;left:0;right:0;height:78px;background:rgba(255,255,255,.96);border-top:1px solid #eceef3;display:flex;justify-content:space-around;align-items:center;padding-bottom:18px;backdrop-filter:blur(10px)}
+.t{text-align:center;font-size:10px;color:#a0a7b8}
+.t.on{color:#a6402c;font-weight:700}
+.t i{display:block;font-size:21px;font-style:normal;margin-bottom:3px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+  <div class="hello">
+    <div class="hello-l">
+      <div class="hi">晚上好呀 👋</div>
+      <div class="nm">宋智宇</div>
+      <div class="mt">信工院排球队 · 25 号主攻</div>
+    </div>
+    <div class="avatar">宋</div>
+  </div>
+  <div class="scroll">
+    <div class="card next">
+      <div class="nx-h"><span class="nx-chip">下一场</span><span class="nx-cd">还有 2 天</span></div>
+      <div class="nx-time">19:00</div>
+      <div class="nx-date">12 月 4 日 周四 · 19:00–21:00</div>
+      <div class="nx-venue">📍 体育馆二楼 · 记得带护膝</div>
+      <div class="nx-btns"><div class="g">请假</div><div class="s">看通知</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-h"><span class="sec-t">我的出勤</span><span class="sec-x">请假记录 ›</span></div>
+      <div class="att">
+        <div class="ring"><div class="ring-i"><span class="ring-n">78%</span><span class="ring-l">出勤率</span></div></div>
+        <div class="att-r">
+          <div class="stat"><b>14</b><span>出勤</span></div>
+          <div class="stat"><b>2</b><span>迟到</span></div>
+          <div class="stat"><b>2</b><span>请假</span></div>
+          <div class="stat"><b>1</b><span>缺勤</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ann-t">训练 · 置顶</div>
+      <div class="ann-title">周三晚训练照常，注意热身</div>
+      <div class="ann-body">19:00 体育馆二楼，带好护膝。本周重点练一传稳定性。</div>
+      <div class="ann-foot"><span>教练组</span><span>2 小时前 · 全部通知 ›</span></div>
+    </div>
+  </div>
+  <div class="tab">
+    <div class="t on"><i>⌂</i>首页</div>
+    <div class="t"><i>▤</i>通知</div>
+    <div class="t"><i>◉</i>我的</div>
+    <div class="t"><i>✦</i>AI</div>
+  </div>
+</div>
+</body>
+</html>

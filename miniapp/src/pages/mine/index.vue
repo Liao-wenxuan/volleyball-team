@@ -131,6 +131,8 @@
 
       <view class="bottom-space" />
     </scroll-view>
+
+    <pill-tabbar :current="2" />
   </view>
 </template>
 
@@ -152,6 +154,7 @@ import { summary, loadSummary, logout, requireLogin, userName } from '../../stor
 import { myEvaluations, type Evaluation } from '../../api';
 import { fromNow, fmtDate } from '../../utils/format';
 import radarChart from '../../components/radar-chart.vue';
+import PillTabbar from '../../components/pill-tabbar.vue';
 
 const rootClass = computed(() => `page theme-${theme.value}`);
 
@@ -543,6 +546,7 @@ function doLogout() {
 }
 
 .bottom-space {
-  height: 80rpx;
+  /* 给自定义药丸 tabBar 让位（组件 fixed，不占文档流） */
+  height: 200rpx;
 }
 </style>

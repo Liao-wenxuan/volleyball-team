@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>12 底部抽屉 · 队员端首页</title>
+<style>
+:root{
+  --spring:cubic-bezier(0.34,1.56,0.64,1);
+  --smooth:cubic-bezier(0.22,1,0.36,1);
+  --brick:#d06055;
+  --navy:#172743;
+  --ink:#1b2433;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#d8dce3;color:var(--ink);
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;
+  background:#f4f5f7;box-shadow:0 40px 90px rgba(20,28,44,.26),0 0 0 1px rgba(0,0,0,.04);
+}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 26px;font-size:14px;font-weight:600;color:#2a3344;position:relative;z-index:2;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:#2a3344;}
+
+/* 主页面：简洁个人数据 */
+.main{position:relative;z-index:1;padding:18px 24px 0;}
+.kicker{font-size:11px;letter-spacing:1.6px;color:#98a1af;}
+h1{margin:8px 0 10px;font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-.5px;}
+.identity{display:flex;align-items:center;gap:9px;font-size:12px;color:#687184;}
+.no{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;background:var(--navy);color:#fff;font-size:13px;font-weight:800;}
+.stat{margin-top:22px;}
+.stat .row{display:flex;align-items:center;justify-content:space-between;}
+.stat .label{font-size:12px;color:#98a1af;letter-spacing:.5px;}
+.stat .pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#eaecf0;color:#6b7484;}
+.big{margin:8px 0 10px;font-size:46px;line-height:1;font-weight:800;letter-spacing:-2px;color:var(--navy);}
+.big small{font-size:18px;letter-spacing:0;margin-left:2px;color:var(--brick);}
+.bar{height:7px;border-radius:4px;background:#e6e8ec;overflow:hidden;}
+.bar i{display:block;width:78%;height:100%;border-radius:4px;background:var(--navy);}
+.subs{margin-top:10px;font-size:11.5px;color:#8a93a2;line-height:1.5;}
+.notice{margin-top:16px;padding:14px 15px;border-radius:15px;background:#fff;border:1px solid #e9ebef;}
+.notice .row{display:flex;align-items:center;justify-content:space-between;}
+.tag{font-size:11px;font-weight:700;color:var(--brick);}
+.notice .when{font-size:11px;color:#a0a8b5;}
+.notice .t{font-size:14px;font-weight:700;margin:8px 0 3px;line-height:1.45;}
+.notice .d{font-size:11.5px;color:#8a93a2;line-height:1.5;}
+
+/* 遮罩 */
+.scrim{position:absolute;inset:0;z-index:3;background:#0d1628;opacity:0;pointer-events:none;
+  transition:opacity 250ms var(--smooth);}
+
+/* 底部抽屉：唯一亮点动效 */
+.sheet{
+  position:absolute;left:0;right:0;top:0;height:768px;z-index:4;
+  transform:translate3d(0,512px,0);
+  border-radius:28px 28px 0 0;border-top:1px solid rgba(255,255,255,.16);
+  background:rgba(23,39,67,.93);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 -20px 50px rgba(10,18,34,.22);
+  color:#fff;padding:0 24px 30px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  will-change:transform;
+}
+.grip{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.36);margin:11px auto 18px;}
+.s-head{display:flex;align-items:center;justify-content:space-between;}
+.s-head .k{font-size:12px;letter-spacing:1px;color:#aebdd4;}
+.s-head .p{font-size:11px;font-weight:700;color:#ffd9d4;background:rgba(208,96,85,.26);border:1px solid rgba(224,126,116,.35);padding:5px 10px;border-radius:999px;}
+.s-date{margin-top:20px;font-size:24px;font-weight:800;letter-spacing:-.4px;}
+.s-date b{font-size:13px;font-weight:600;color:#aebdd4;margin-left:6px;}
+.s-time{margin-top:4px;font-size:18px;font-variant-numeric:tabular-nums;color:#eaf0f9;}
+.s-meta{margin-top:10px;font-size:12.5px;color:#aebdd4;}
+.drag-hint{margin-top:22px;font-size:11px;color:rgba(255,255,255,.46);}
+.s-extra{margin-top:26px;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;}
+.e-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;font-size:13px;color:#aebdd4;}
+.e-row b{font-size:14px;color:#fff;font-weight:700;}
+.s-note{margin-top:12px;font-size:11px;color:#91a2bd;line-height:1.6;}
+.s-action{display:block;width:100%;margin-top:24px;padding:14px 0;border:0;border-radius:14px;
+  background:#fff;color:var(--navy);font-size:14px;font-weight:800;font-family:inherit;
+  transition:transform 150ms var(--smooth),opacity 250ms var(--smooth);}
+.s-action.press{transform:scale(.97);}
+
+/* 底部 tab 常驻 */
+.nav{position:absolute;left:0;right:0;bottom:0;height:76px;z-index:5;display:flex;align-items:stretch;
+  background:#fff;border-top:1px solid #e8eaee;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:11px;color:#9aa3b2;user-select:none;-webkit-user-select:none;transition:color 250ms var(--smooth);}
+.tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:var(--navy);font-weight:700;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="2.5" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+
+  <div class="main">
+    <div class="kicker">信工院排球队 · 队员端</div>
+    <h1>宋智宇</h1>
+    <div class="identity"><span class="no">25</span><span>主攻</span><span>·</span><span>信工院排球队</span></div>
+
+    <div class="stat">
+      <div class="row"><span class="label">本赛季出勤率</span><span class="pill">近 18 场</span></div>
+      <div class="big">78<small>%</small></div>
+      <div class="bar"><i></i></div>
+      <div class="subs">14 出勤 · 2 迟到 · 2 请假 · 1 缺勤</div>
+    </div>
+
+    <div class="notice">
+      <div class="row"><span class="tag">置顶公告</span><span class="when">教练组 · 2 小时前</span></div>
+      <div class="t">周三晚训练照常，注意热身</div>
+      <div class="d">19:00 体育馆二楼，带好护膝</div>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+
+  <div class="sheet" id="sheet">
+    <div class="grip" id="grip"></div>
+    <div class="s-head"><span class="k">下一场训练</span><span class="p">还有 2 天</span></div>
+    <div class="s-date">12 月 4 日<b>周四</b></div>
+    <div class="s-time">19:00–21:00</div>
+    <div class="s-meta">体育馆二楼 · 带护膝</div>
+    <div class="drag-hint">↑ 向上拖动，查看完整详情</div>
+
+    <div class="s-extra">
+      <div class="e-row"><span>倒计时</span><b>还有 2 天</b></div>
+      <div class="e-row"><span>装备提醒</span><b>带护膝</b></div>
+      <div class="e-row"><span>本赛季出勤率</span><b>78%</b></div>
+      <div class="s-note">14 出勤 · 2 迟到 · 2 请假 · 1 缺勤</div>
+      <button class="s-action" id="action">查看训练详情</button>
+    </div>
+  </div>
+
+  <nav class="nav" id="nav">
+    <div class="tab on" data-name="首页"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+    <div class="tab" data-name="通知"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+    <div class="tab" data-name="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+    <div class="tab" data-name="AI"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+  </nav>
+</div>
+
+<script>
+(function(){
+  var sheet=document.getElementById('sheet');
+  var scrim=document.getElementById('scrim');
+  var action=document.getElementById('action');
+  var H=768, SNAPS=[512,256,0]; // 露出 33% / 66% / 100%
+  var y=512, dragging=false, startY=0, startTranslate=0, lastY=0, lastT=0, vy=0, moved=false, lastTouch=0;
+
+  function paint(){
+    sheet.style.transform='translate3d(0,'+y+'px,0)';
+    scrim.style.opacity=String((512-y)/512*0.42);
+  }
+  function snapTo(target){
+    y=target;
+    sheet.style.transition='transform 500ms '+getComputedStyle(document.documentElement).getPropertyValue('--spring').trim();
+    scrim.style.transition='opacity 250ms var(--smooth)';
+    paint();
+  }
+  function nearest(v){
+    return SNAPS.reduce(function(a,b){ return Math.abs(b-v)<Math.abs(a-v)?b:a; }, SNAPS[0]);
+  }
+  function begin(clientY){
+    dragging=true; moved=false; startY=clientY; startTranslate=y;
+    lastY=clientY; lastT=Date.now(); vy=0;
+    sheet.style.transition='none'; scrim.style.transition='none';
+  }
+  function move(clientY, e){
+    if(!dragging) return;
+    if(e && e.cancelable) e.preventDefault();
+    var d=clientY-startY;
+    if(Math.abs(d)>6) moved=true;
+    y=Math.max(0, Math.min(512, startTranslate+d));
+    var now=Date.now(), dt=now-lastT;
+    if(dt>0){ vy=(clientY-lastY)/dt; lastY=clientY; lastT=now; }
+    paint();
+  }
+  function end(){
+    if(!dragging) return;
+    dragging=false;
+    if(!moved){
+      // 轻点：在 33% 与 66% 之间切换
+      snapTo(y>100?256:512);
+      return;
+    }
+    var target;
+    if(Math.abs(vy)>0.45){
+      target = vy>0
+        ? (SNAPS.filter(function(s){return s>y+8;}).concat([512]).sort(function(a,b){return a-b;})[0])
+        : (SNAPS.filter(function(s){return s<y-8;}).sort(function(a,b){return b-a;})[0]||0);
+    }else{
+      target=nearest(y);
+    }
+    snapTo(target);
+  }
+
+  sheet.addEventListener('touchstart', function(e){
+    if(e.target.closest && e.target.closest('#action')) return;
+    begin(e.touches[0].clientY);
+  }, {passive:true});
+  sheet.addEventListener('touchmove', function(e){ move(e.touches[0].clientY, e); }, {passive:false});
+  sheet.addEventListener('touchend', function(e){ lastTouch=Date.now(); end(); }, {passive:false});
+  sheet.addEventListener('touchcancel', end, {passive:true});
+
+  // 桌面预览兼容：pointer 事件（touch 由上面处理，避免重复）
+  sheet.addEventListener('pointerdown', function(e){
+    if(e.pointerType==='touch' || (e.target.closest && e.target.closest('#action'))) return;
+    sheet.setPointerCapture(e.pointerId); begin(e.clientY);
+  });
+  sheet.addEventListener('pointermove', function(e){ if(e.pointerType==='touch') return; move(e.clientY, e); });
+  sheet.addEventListener('pointerup', function(e){ if(e.pointerType==='touch') return; end(); });
+  sheet.addEventListener('pointercancel', function(e){ if(e.pointerType==='touch') return; end(); });
+
+  bindTap(action, function(){ snapTo(0); });
+  function bindTap(el, fn){
+    var sx=0,sy=0,st=0;
+    el.addEventListener('touchstart',function(e){var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
+    el.addEventListener('touchend',function(e){
+      var t=e.changedTouches[0];lastTouch=Date.now();
+      if(Math.abs(t.clientX-sx)<14&&Math.abs(t.clientY-sy)<14&&Date.now()-st<700){e.preventDefault();fn();}
+    },{passive:false});
+    el.addEventListener('click',function(){if(Date.now()-lastTouch<800)return;fn();});
+  }
+
+  var tabs=document.querySelectorAll('#nav .tab');
+  Array.prototype.forEach.call(tabs,function(tab){
+    bindTap(tab,function(){
+      Array.prototype.forEach.call(tabs,function(t){t.classList.remove('on');});
+      tab.classList.add('on');
+    });
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

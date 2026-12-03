@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01 球场数据流</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0a0e18;display:flex;justify-content:center;padding:20px}
+.phone{width:390px;height:844px;background:#0d1424;overflow:hidden;position:relative;border-radius:32px;box-shadow:0 12px 48px rgba(0,0,0,.5);color:#eaf0ff}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;color:#aab8d8}
+/* 大数字主视觉区 */
+.hero{padding:26px 24px 30px;position:relative;background:linear-gradient(160deg,#121d38 0%,#0d1424 80%);border-bottom:1px solid rgba(255,255,255,.06)}
+.hero::before{content:"";position:absolute;right:20px;top:26px;width:120px;height:120px;border:2px solid rgba(224,113,79,.25);border-radius:50%;box-shadow:0 0 0 18px rgba(224,113,79,.05),0 0 0 40px rgba(224,113,79,.03)}
+.eyebrow{font-size:10px;letter-spacing:3px;color:#e0714f;font-weight:700;text-transform:uppercase}
+.hero-name{font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:8px;line-height:1.1}
+.hero-name em{font-style:normal;color:#e0714f}
+.hero-meta{font-size:12px;color:#8fa0c4;margin-top:12px;font-variant-numeric:tabular-nums}
+.hero-meta b{color:#d8e2f7;font-weight:600}
+/* 出勤率大数字 */
+.rate{margin-top:26px;display:flex;align-items:flex-end;gap:14px}
+.rate-num{font-size:76px;font-weight:800;line-height:.85;letter-spacing:-4px;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,#fff,#e0714f);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.rate-pct{font-size:22px;color:#e0714f;font-weight:700;padding-bottom:6px}
+.rate-label{font-size:11px;color:#8fa0c4;margin-top:8px;letter-spacing:1px}
+.bar{height:5px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:14px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .b1{width:64%;background:#5ee0a0}
+.bar .b2{width:9%;background:#f5c451}
+.bar .b3{width:9%;background:#e0714f}
+.bar .b4{width:5%;background:#6b7896}
+.body{padding:20px 22px}
+.sec{margin-bottom:22px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sec-t{font-size:11px;letter-spacing:2px;color:#7f90b5;font-weight:700}
+.sec-x{font-size:11px;color:#e0714f;font-weight:600}
+/* 倒计时卡 */
+.countdown{background:linear-gradient(135deg,rgba(224,113,79,.14),rgba(224,113,79,.04));border:1px solid rgba(224,113,79,.25);border-radius:18px;padding:18px 20px;position:relative;overflow:hidden}
+.countdown::after{content:"▶";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:56px;color:rgba(224,113,79,.10)}
+.cd-label{font-size:10px;color:#e0714f;letter-spacing:2px;font-weight:700}
+.cd-num{font-size:40px;font-weight:800;letter-spacing:-1px;margin-top:6px;font-variant-numeric:tabular-nums}
+.cd-num small{font-size:14px;color:#8fa0c4;font-weight:500;letter-spacing:0}
+.cd-when{font-size:13px;color:#c3d0ec;margin-top:8px}
+.cd-venue{font-size:11px;color:#7f90b5;margin-top:4px}
+.cd-actions{display:flex;gap:8px;margin-top:16px;position:relative;z-index:1}
+.cd-btn{padding:9px 18px;border-radius:10px;font-size:12px;font-weight:700;text-align:center}
+.cd-btn.ghost{border:1px solid rgba(255,255,255,.18);color:#d8e2f7}
+.cd-btn.solid{background:#e0714f;color:#fff}
+/* 数据格 */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px 8px;text-align:center}
+.cell b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.cell span{display:block;font-size:10px;color:#7f90b5;margin-top:4px}
+.cell.g b{color:#5ee0a0}.cell.y b{color:#f5c451}.cell.r b{color:#e0714f}.cell.n b{color:#aab8d8}
+/* 通知 */
+.notice{background:rgba(255,255,255,.04);border-left:3px solid #e0714f;border-radius:0 14px 14px 0;padding:14px 16px}
+.notice .n-tag{font-size:9px;color:#e0714f;letter-spacing:1px;font-weight:700}
+.notice .n-t{font-size:14px;font-weight:600;margin-top:6px;color:#eaf0ff}
+.notice .n-b{font-size:11px;color:#8fa0c4;margin-top:5px;line-height:1.5}
+/* tab */
+.tab{position:absolute;bottom:0;left:0;right:0;height:76px;background:rgba(13,20,36,.96);border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-around;align-items:center;padding-bottom:16px;backdrop-filter:blur(12px)}
+.t{text-align:center;font-size:10px;color:#6b7896}
+.t.on{color:#e0714f}
+.t i{display:block;font-size:20px;font-style:normal;margin-bottom:3px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+  <div class="hero">
+    <div class="eyebrow">PLAYER / 25</div>
+    <div class="hero-name">宋智宇<em>.</em></div>
+    <div class="hero-meta">信工院排球队 <b>·</b> 主攻 <b>·</b> 本学期</div>
+    <div class="rate"><span class="rate-num">78</span><span class="rate-pct">%</span></div>
+    <div class="rate-label">出 勤 率</div>
+    <div class="bar"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+  </div>
+  <div class="body">
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">NEXT MATCH</span><span class="sec-x">2 天后 ›</span></div>
+      <div class="countdown">
+        <div class="cd-label">下一场训练</div>
+        <div class="cd-num">19:00 <small>12.04 周四</small></div>
+        <div class="cd-when">19:00–21:00</div>
+        <div class="cd-venue">体育馆二楼 · 带护膝</div>
+        <div class="cd-actions"><div class="cd-btn ghost">请假</div><div class="cd-btn solid">看通知</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">SEASON STATS</span></div>
+      <div class="grid">
+        <div class="cell g"><b>14</b><span>出勤</span></div>
+        <div class="cell y"><b>2</b><span>迟到</span></div>
+        <div class="cell r"><b>2</b><span>请假</span></div>
+        <div class="cell n"><b>1</b><span>缺勤</span></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">LATEST</span><span class="sec-x">全部 ›</span></div>
+      <div class="notice">
+        <div class="n-tag">训练 · 置顶</div>
+        <div class="n-t">周三晚训练照常，注意热身</div>
+        <div class="n-b">19:00 体育馆二楼，带好护膝。</div>
+      </div>
+    </div>
+  </div>
+  <div class="tab">
+    <div class="t on"><i>⌂</i>首页</div>
+    <div class="t"><i>▤</i>通知</div>
+    <div class="t"><i>◉</i>我的</div>
+    <div class="t"><i>✦</i>AI</div>
+  </div>
+</div>
+</body>
+</html>

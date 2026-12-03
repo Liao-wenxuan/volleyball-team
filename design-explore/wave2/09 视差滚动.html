@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>09 视差滚动 · 队员端首页</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#e7ebf1;color:#1a2740;
+}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:#f5f7fa;
+  box-shadow:0 40px 90px rgba(24,38,64,.3),0 0 0 1px rgba(0,0,0,.04);
+}
+/* 固定状态栏 */
+.statusbar{position:absolute;top:0;left:0;right:0;height:44px;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600;color:#fff;pointer-events:none;}
+.statusbar.dark{color:#26345c;}
+.sb-icons{display:flex;align-items:center;gap:6px;fill:currentColor;}
+/* 滚动容器 */
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.scroll::-webkit-scrollbar{display:none;}
+/* 头图 */
+.hero{position:relative;height:300px;overflow:hidden;transform-origin:top center;
+  background:linear-gradient(152deg,#22396b 0%,#15264a 52%,#0f1d3a 100%);}
+.texture{position:absolute;left:-20px;top:-40px;width:440px;height:440px;pointer-events:none;will-change:transform;}
+.hero-text{position:relative;z-index:2;padding:66px 26px 0;will-change:transform;}
+.hero-text .hi{font-size:13px;letter-spacing:2px;color:#9fb2dd;}
+.hero-text h1{margin:10px 0 14px;font-size:32px;line-height:1.1;font-weight:800;color:#fff;letter-spacing:1px;}
+.hero-chip{display:flex;align-items:center;gap:10px;}
+.hero-chip .no{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:#c1443b;color:#fff;font-weight:800;font-size:15px;}
+.hero-chip span{font-size:13px;color:#c3d0ee;}
+.swipe-hint{position:absolute;left:26px;bottom:18px;z-index:2;font-size:11px;color:#9fb2dd;letter-spacing:1px;}
+.swipe-hint::before{content:"";display:inline-block;width:14px;height:1px;background:#9fb2dd;vertical-align:middle;margin-right:8px;}
+/* 内容卡片 */
+.content{position:relative;z-index:3;background:#f5f7fa;border-radius:26px 26px 0 0;margin-top:-18px;padding:22px 20px 0;min-height:760px;}
+.reveal{opacity:0;transform:translateY(30px);
+  transition:opacity 500ms cubic-bezier(0.22,1,0.36,1),transform 500ms cubic-bezier(0.22,1,0.36,1);
+  transition-delay:var(--delay,0ms);}
+.reveal.in{opacity:1;transform:none;}
+.card{background:#fff;border:1px solid #e9edf3;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px rgba(24,38,64,.05);}
+.card .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.card .l{font-size:12px;letter-spacing:1px;color:#7b879c;}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef1f7;color:#33436a;}
+.pill.red{background:#c1443b;color:#fff;}
+.big{font-size:40px;font-weight:800;line-height:1;color:#152444;margin:6px 0 12px;}
+.big small{font-size:19px;margin-left:2px;}
+.bar{height:8px;border-radius:4px;background:#eef1f7;overflow:hidden;}
+.bar i{display:block;height:100%;width:78%;border-radius:4px;background:linear-gradient(90deg,#1e3059,#c1443b);}
+.subs{margin-top:10px;font-size:12px;color:#64718a;line-height:1.6;}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#aeb8ca;margin:0 5px 2px;}
+.tt{font-size:17px;font-weight:700;color:#152444;line-height:1.4;margin:2px 0 6px;}
+.mm{font-size:13px;color:#64718a;line-height:1.7;}
+.tag{font-size:11px;font-weight:700;color:#c1443b;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.grid4 .c{background:#f7f9fc;border-radius:12px;padding:12px 4px;text-align:center;}
+.grid4 .n{font-size:22px;font-weight:800;color:#152444;line-height:1;}
+.grid4 .l{font-size:11px;color:#7b879c;margin-top:6px;}
+.grid4 .c.hot .n{color:#c1443b;}
+/* 底部导航（固定） */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;z-index:20;background:rgba(255,255,255,.94);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid #e8ecf2;display:flex;align-items:flex-start;padding-top:10px;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;color:#8c97aa;font-size:11px;user-select:none;-webkit-user-select:none;}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.tab.on{color:#c1443b;font-weight:700;}
+.tab.on svg{stroke:#c1443b;}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="scroll" id="scroller">
+    <div class="hero" id="hero">
+      <div class="texture" id="texture">
+        <svg width="440" height="440" viewBox="0 0 440 440">
+          <g fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="2.4">
+            <circle cx="220" cy="220" r="150"/>
+            <ellipse cx="220" cy="220" rx="62" ry="150"/>
+            <ellipse cx="220" cy="220" rx="150" ry="62"/>
+            <path d="M110 110 Q220 220 330 330"/>
+            <path d="M330 110 Q220 220 110 330"/>
+            <circle cx="220" cy="220" r="96" stroke-opacity="0.07"/>
+          </g>
+        </svg>
+      </div>
+      <div class="hero-text" id="heroText">
+        <div class="hi">晚上好</div>
+        <h1>宋智宇</h1>
+        <div class="hero-chip"><span class="no">25</span><span>主攻 · 信工院排球队</span></div>
+      </div>
+      <div class="swipe-hint">向上滑动查看更多</div>
+    </div>
+
+    <div class="content">
+      <div class="card reveal" style="--delay:0ms">
+        <div class="top"><span class="l">本赛季出勤率</span><span class="pill">近 18 场</span></div>
+        <div class="big">78<small>%</small></div>
+        <div class="bar"><i></i></div>
+        <div class="subs">14 出勤 <span class="dot"></span> 2 迟到 <span class="dot"></span> 2 请假 <span class="dot"></span> 1 缺勤</div>
+      </div>
+
+      <div class="card reveal" style="--delay:70ms">
+        <div class="top"><span class="l">出勤分布</span><span class="pill">赛季累计</span></div>
+        <div class="grid4">
+          <div class="c hot"><div class="n">14</div><div class="l">出勤</div></div>
+          <div class="c"><div class="n">2</div><div class="l">迟到</div></div>
+          <div class="c"><div class="n">2</div><div class="l">请假</div></div>
+          <div class="c"><div class="n">1</div><div class="l">缺勤</div></div>
+        </div>
+      </div>
+
+      <div class="card reveal" style="--delay:140ms">
+        <div class="top"><span class="l">下一场比赛</span><span class="pill red">还有 2 天</span></div>
+        <div class="tt">12 月 4 日 周四　19:00–21:00</div>
+        <div class="mm">体育馆二楼 · 带护膝</div>
+      </div>
+
+      <div class="card reveal" style="--delay:210ms">
+        <div class="top"><span class="tag">置顶公告</span><span class="l">教练组 · 2 小时前</span></div>
+        <div class="tt">周三晚训练照常，注意热身</div>
+        <div class="mm">19:00 体育馆二楼，带好护膝</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar" id="statusbar">
+    <span class="time">19:42</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 1 4.5C3 2.5 5.4 1.5 8 1.5s5 1 7 3L8 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="21.5" y="4" width="2.5" height="4" rx="1"/></svg>
+    </span>
+  </div>
+
+  <nav class="nav">
+    <div class="tab on" data-i="0"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span>首页</span></div>
+    <div class="tab" data-i="1"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>通知</span></div>
+    <div class="tab" data-i="2"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg><span>我的</span></div>
+    <div class="tab" data-i="3"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="3"/></svg><span>AI</span></div>
+  </nav>
+</div>
+
+<script>
+var scroller=document.getElementById('scroller'),
+    hero=document.getElementById('hero'),
+    texture=document.getElementById('texture'),
+    heroText=document.getElementById('heroText'),
+    statusbar=document.getElementById('statusbar'),
+    reveals=[].slice.call(document.querySelectorAll('.reveal'));
+
+/* 取元素相对于滚动容器的绝对顶部 */
+function topIn(el,root){
+  var y=0;
+  while(el && el!==root){y+=el.offsetTop;el=el.offsetParent;}
+  return y;
+}
+function update(){
+  var st=scroller.scrollTop;
+  var p=Math.min(st/280,1);
+  /* 头图缩放淡出 */
+  hero.style.transform='scale('+(1+p*0.14)+')';
+  hero.style.opacity=String(1-p*0.96);
+  /* 球纹背景反向移动 */
+  texture.style.transform='translateY('+(st*0.42)+'px)';
+  /* 文字较慢上移 */
+  heroText.style.transform='translateY('+(st*0.5)+'px)';
+  /* 状态栏滚过头图后转深色 */
+  if(st>250){statusbar.classList.add('dark');}else{statusbar.classList.remove('dark');}
+  /* 卡片依次入场 stagger */
+  reveals.forEach(function(el){
+    if(!el.classList.contains('in') && st+780>topIn(el,scroller)){el.classList.add('in');}
+  });
+}
+
+/* touch 触摸滑动驱动 */
+scroller.addEventListener('touchstart',update,{passive:true});
+scroller.addEventListener('touchmove',update,{passive:true});
+scroller.addEventListener('touchend',update,{passive:true});
+scroller.addEventListener('scroll',update,{passive:true}); /* 桌面预览兼容 */
+update();
+
+function bindTap(el,fn){
+  var last=0;
+  el.addEventListener('touchend',function(e){last=Date.now();fn(e);},{passive:true});
+  el.addEventListener('click',function(e){if(Date.now()-last<600)return;fn(e);});
+}
+document.querySelectorAll('.tab').forEach(function(t){
+  bindTap(t,function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>

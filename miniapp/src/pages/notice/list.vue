@@ -72,6 +72,8 @@
         </view>
       </view>
     </scroll-view>
+
+    <pill-tabbar :current="1" :unread="unread" />
   </view>
 </template>
 
@@ -86,6 +88,7 @@ import { ref, computed } from 'vue';
 import { onShow, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app';
 import { theme } from '../../stores/theme';
 import { requireLogin } from '../../stores/session';
+import PillTabbar from '../../components/pill-tabbar.vue';
 import { listAnnouncements, markAllAnnouncementsRead, type Announcement } from '../../api';
 import { fmtDate, fromNow } from '../../utils/format';
 
@@ -193,8 +196,7 @@ onReachBottom(() => {
 }
 
 .title {
-  font-size: 52rpx
-  ;
+  font-size: 52rpx;
   font-weight: 800;
   color: var(--ink);
   letter-spacing: 2rpx;
@@ -251,7 +253,8 @@ onReachBottom(() => {
 }
 
 .body {
-  height: calc(100vh - 200rpx);
+  /* 自定义药丸 tabBar 164rpx + 状态栏留白；原生 tabBar 已被隐藏 */
+  height: calc(100vh - 280rpx);
   box-sizing: border-box;
 }
 

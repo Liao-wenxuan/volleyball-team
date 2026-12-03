@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 杂志编排</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#e9e7e2;display:flex;justify-content:center;padding:20px}
+.phone{width:390px;height:844px;background:#fbfaf7;overflow:hidden;position:relative;border-radius:32px;box-shadow:0 12px 48px rgba(0,0,0,.14);color:#1a1a1a}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600}
+/* 刊头 */
+.masthead{padding:22px 26px 16px;border-bottom:3px double #1a1a1a;margin:0 22px}
+.mast-top{display:flex;justify-content:space-between;align-items:baseline}
+.brand{font-size:11px;letter-spacing:4px;font-weight:700;color:#a6402c}
+.issue{font-size:10px;letter-spacing:1px;color:#8a857c}
+.mast-title{font-family:"Songti SC","SimSun",serif;font-size:40px;font-weight:900;letter-spacing:6px;line-height:1.2;margin-top:6px}
+.mast-sub{font-size:10px;letter-spacing:2px;color:#6b665e;margin-top:6px}
+.scroll{padding:0 22px}
+/* 头条 */
+.lead{padding-top:20px}
+.lead-kicker{font-size:10px;letter-spacing:3px;color:#a6402c;font-weight:700}
+.lead-title{font-family:"Songti SC","SimSun",serif;font-size:27px;font-weight:900;line-height:1.35;margin-top:8px;letter-spacing:1px}
+.lead-body{font-size:12px;color:#5c5850;line-height:1.8;margin-top:12px}
+.lead-meta{font-size:10px;color:#9a958c;letter-spacing:1px;margin-top:12px;padding-top:10px;border-top:1px solid #d8d4cc}
+/* 大图位（色块占位） */
+.figure{height:150px;background:linear-gradient(135deg,#1c2c4a,#33456b);margin-top:14px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:14px}
+.figure::before{content:"";position:absolute;width:200px;height:200px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-40px;top:-60px}
+.figure-cap{font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.6);position:relative;z-index:1}
+/* 双栏数据 */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:20px;border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a}
+.col{padding:16px 0}
+.col:first-child{border-right:1px solid #d8d4cc;padding-right:18px}
+.col:last-child{padding-left:18px}
+.col-h{font-size:10px;letter-spacing:2px;color:#8a857c;font-weight:700}
+.col-num{font-family:"Songti SC",serif;font-size:44px;font-weight:900;line-height:1;margin-top:6px;color:#1a1a1a}
+.col-num em{font-size:16px;font-style:normal;color:#a6402c}
+.col-note{font-size:10px;color:#8a857c;margin-top:6px;line-height:1.6}
+/* 倒计时竖排 */
+.countdown{margin-top:20px;display:flex;align-items:flex-start;gap:16px}
+.cd-day{font-family:"Songti SC",serif;font-size:56px;font-weight:900;line-height:.9;color:#a6402c}
+.cd-day em{font-size:14px;font-style:normal;font-family:-apple-system,sans-serif;color:#8a857c;display:block;letter-spacing:2px;margin-top:4px}
+.cd-info{border-left:2px solid #a6402c;padding-left:16px;flex:1}
+.cd-info b{font-size:14px;display:block;line-height:1.5}
+.cd-info span{font-size:11px;color:#6b665e;display:block;margin-top:6px}
+.cd-info .venue{font-size:10px;color:#9a958c;margin-top:4px}
+/* 底部 */
+.tab{position:absolute;bottom:0;left:0;right:0;height:76px;background:#fbfaf7;border-top:1px solid #d8d4cc;display:flex;justify-content:space-around;align-items:center;padding-bottom:16px}
+.t{text-align:center;font-size:10px;color:#9a958c;letter-spacing:1px}
+.t.on{color:#a6402c;font-weight:700}
+.t i{display:block;font-size:20px;font-style:normal;margin-bottom:3px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>●●● ▰</span></div>
+  <div class="masthead">
+    <div class="mast-top"><span class="brand">TEAM BULLETIN</span><span class="issue">VOL. 12 · 冬季刊</span></div>
+    <div class="mast-title">排球通讯</div>
+    <div class="mast-sub">信工院排球队 · 队员内刊</div>
+  </div>
+  <div class="scroll">
+    <div class="lead">
+      <div class="lead-kicker">头条 / HEADLINE</div>
+      <div class="lead-title">周三晚训练照常<br>注意热身与护膝</div>
+      <div class="lead-body">19:00 体育馆二楼集合。本周以一传稳定性为主，请提前十五分钟到场自由热身。</div>
+      <div class="lead-meta">教练组 · 2 小时前 · 置顶</div>
+    </div>
+    <div class="figure"><div class="figure-cap">TRAINING / 体育馆二楼</div></div>
+    <div class="cols">
+      <div class="col">
+        <div class="col-h">出勤率</div>
+        <div class="col-num">78<em>%</em></div>
+        <div class="col-note">14 出勤 / 2 迟到<br>2 请假 / 1 缺勤</div>
+      </div>
+      <div class="col">
+        <div class="col-h">我的赛季</div>
+        <div class="col-num">25<em>号</em></div>
+        <div class="col-note">宋智宇 · 主攻<br>本学期第 3 赛季</div>
+      </div>
+    </div>
+    <div class="countdown">
+      <div class="cd-day">04<em>DEC 周四</em></div>
+      <div class="cd-info">
+        <b>下一场训练 19:00–21:00</b>
+        <span>距开练还有 2 天</span>
+        <span class="venue">体育馆二楼 · 带护膝</span>
+      </div>
+    </div>
+  </div>
+  <div class="tab">
+    <div class="t on"><i>⌂</i>首页</div>
+    <div class="t"><i>▤</i>通知</div>
+    <div class="t"><i>◉</i>我的</div>
+    <div class="t"><i>✦</i>AI</div>
+  </div>
+</div>
+</body>
+</html>
