@@ -37,6 +37,28 @@
   --btn-ink: #ffffff;
   --btn-shadow: 0 18rpx 36rpx -14rpx rgba(20, 33, 61, 0.55);
   --btn-shadow-press: 0 6rpx 14rpx -8rpx rgba(20, 33, 61, 0.5);
+
+  /*
+   * 登录页「立体切片」专用。
+   * 那套 3D 场景需要一组有明确来历的颜色（顶光、暖反射、冷反射、点阵、卡面渐变），
+   * 全靠 var(--card) 拼不出来 —— 硬编码在页面里又没法跟深色主题翻。
+   */
+  --stage-a: #e6eaf2;
+  --stage-b: #ccd4e2;
+  --stage-hi: #ffffff;
+  --glow-warm: rgba(166, 64, 44, 0.16);
+  --glow-cool: rgba(110, 140, 200, 0.22);
+  --dots: rgba(20, 33, 61, 0.18);
+  --plate-a: #ffffff;
+  --plate-b: #f2f4f9;
+  --plate-edge: #ffffff;
+  --chip-bg: rgba(255, 255, 255, 0.92);
+  --chip-edge: rgba(255, 255, 255, 0.9);
+  --go-a: #2a4070;
+  --go-b: #16233f;
+  --go-edge: #0d1830;
+  --ok-a: #2f7d5e;
+  --ok-b: #1e6b4c;
 }
 
 .theme-dark {
@@ -59,6 +81,25 @@
   --btn-ink: #0b1220;
   --btn-shadow: 0 18rpx 36rpx -14rpx rgba(0, 0, 0, 0.75);
   --btn-shadow-press: 0 6rpx 14rpx -8rpx rgba(0, 0, 0, 0.6);
+
+  /* 深色下的立体切片：舞台调暗但不是纯黑，卡面比背景亮一档才浮得起来 */
+  --stage-a: #101a2c;
+  --stage-b: #060a12;
+  --stage-hi: #22304a;
+  --glow-warm: rgba(224, 113, 79, 0.16);
+  --glow-cool: rgba(90, 130, 200, 0.18);
+  --dots: rgba(255, 255, 255, 0.08);
+  --plate-a: #1a2438;
+  --plate-b: #121a2a;
+  --plate-edge: rgba(255, 255, 255, 0.1);
+  --chip-bg: rgba(28, 40, 62, 0.95);
+  --chip-edge: rgba(255, 255, 255, 0.08);
+  /* 深色下按钮要提亮一档，否则底边（--go-edge）和卡片几乎同色，厚度看不出来 */
+  --go-a: #4470b4;
+  --go-b: #263e69;
+  --go-edge: #070e1b;
+  --ok-a: #3a9a74;
+  --ok-b: #1e6b4c;
 }
 
 /* 页面根容器：每个 tab 页最外层都套这个，切换主题只改它的 class */

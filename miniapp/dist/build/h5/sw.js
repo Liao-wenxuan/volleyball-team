@@ -10,7 +10,7 @@
  *
  * 改前端后必须 bump VERSION，否则用户一直拿旧壳。
  */
-const VERSION = 'p5';
+const VERSION = 'p7';
 const CACHE = `vb-player-${VERSION}`;
 const SHELL = ['/', '/index.html', '/assets/icon-192.png'];
 
