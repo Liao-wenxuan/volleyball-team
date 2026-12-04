@@ -30,7 +30,7 @@ body{
 
 /* ══ 3D 场景 ══ */
 .scene{position:relative;z-index:2;width:min(410px,100%);padding:26px;
-  perspective:1100px;perspective-origin:50% 50%}
+  perspective:820px;perspective-origin:50% 50%}
 .deck{position:relative;transform-style:preserve-3d;
   transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
   transition:transform .12s linear;will-change:transform}
@@ -46,12 +46,12 @@ body{
   box-shadow:0 18px 34px -16px rgba(20,33,61,.4);backdrop-filter:blur(7px);
   border-radius:16px;display:grid;place-items:center;font-weight:900;color:var(--navy);
   transition:transform .1s linear;will-change:transform}
-.c1{width:54px;height:54px;left:10px;top:-58px;z-index:5;font-size:20px;
+.c1{width:54px;height:54px;left:26px;top:-58px;z-index:5;font-size:20px;
   background:linear-gradient(160deg,#a6402c,#c2553c);color:#fff;border-color:rgba(255,255,255,.3)}
-.c2{width:60px;height:60px;right:14px;top:-64px;z-index:-1;border-radius:18px;
+.c2{width:60px;height:60px;right:28px;top:-64px;z-index:-1;border-radius:18px;
   background:linear-gradient(160deg,#1d2f57,#14213d)}
-.c3{right:16px;bottom:-24px;z-index:5;padding:9px 14px;font-size:11px;letter-spacing:.12em;border-radius:99px}
-.c4{left:14px;bottom:-30px;z-index:5;width:72px;height:44px;border-radius:12px;gap:3px;
+.c3{right:26px;bottom:-24px;z-index:5;padding:9px 14px;font-size:11px;letter-spacing:.12em;border-radius:99px}
+.c4{left:26px;bottom:-30px;z-index:5;width:72px;height:44px;border-radius:12px;gap:3px;
   display:flex;align-items:flex-end;padding:8px}
 .c4 i{flex:1;background:linear-gradient(180deg,#7f9dd8,#4d6ea8);border-radius:2px}
 
@@ -153,6 +153,21 @@ h1 span{color:var(--brick)}
   100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.5)}
 }
 
+/* 体感开关：底部一颗小胶囊。不是装饰——iOS 13+ 必须在用户手势里
+   申请陀螺仪权限，所以必须有一个能被点的东西 */
+.sense{position:fixed;left:50%;bottom:16px;z-index:30;transform:translateX(-50%);
+  display:flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:0;
+  background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 14px 30px -20px rgba(20,33,61,.8),0 0 0 1px rgba(20,33,61,.07);
+  font:inherit;font-size:11.5px;font-weight:800;letter-spacing:.03em;color:#5a6478;
+  cursor:pointer;white-space:nowrap;transition:color .25s,background .25s,opacity .25s,transform .18s}
+.sense:active{transform:translateX(-50%) scale(.96)}
+.sense svg{width:13px;height:13px;flex:none;transition:transform .3s}
+.sense.on{color:#2f7d5e;background:rgba(255,255,255,.94)}
+.sense.on svg{transform:rotate(-90deg)}
+.sense.mute{opacity:.46}
+.sense.mute svg{transform:none}
+
 .back{position:fixed;left:16px;top:16px;z-index:30;font-size:12px;color:#5a6478;text-decoration:none;
   padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.8);border:1px solid rgba(20,33,61,.08);
   transition:transform .18s,background .18s}
@@ -164,6 +179,13 @@ h1 span{color:var(--brick)}
 
 <div class="bg"></div>
 <a class="back" href="index.html">‹ 全部方向</a>
+
+<button class="sense" id="sense" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.6h2"/>
+  </svg>
+  <span id="senseTx">轻摇手机 · 打开体感</span>
+</button>
 
 <div class="scene">
   <div class="deck" id="deck">
@@ -233,29 +255,174 @@ const deck = $('#deck'), card = $('#card'), glare = $('#glare'), go = $('#go'), 
 const user = $('#user'), pass = $('#pass');
 const chips = [...document.querySelectorAll('.chip')];
 
-/* ── 倾斜：目标值 → 每帧插值，松手会自己回正 ── */
+/* ══════════════ 倾斜引擎 ══════════════
+ * 两个输入源，同一套输出：
+ *   A. 指针（桌面 / 没陀螺仪的手机）—— 光标即「视线」
+ *   B. 陀螺仪 —— 手机倾角即「视线」，晃一下再加一记弹簧
+ * 两者都只改 tx/ty 这一对目标值，tick() 负责插值，所以切换输入源不会跳。
+ */
 let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+const clampN = (v, m) => Math.max(-m, Math.min(m, v));
+
+/* 甩动的弹簧：外力给速度，弹簧拉回来，阻尼吃掉余振 */
+let svx = 0, svy = 0, sx = 0, sy = 0;
+
 function tick() {
   cx += (tx - cx) * .11;
   cy += (ty - cy) * .11;
-  deck.style.setProperty('--ry', cx.toFixed(2) + 'deg');
-  deck.style.setProperty('--rx', cy.toFixed(2) + 'deg');
-  glare.style.setProperty('--gx', (50 + cx * 8) + '%');
-  glare.style.setProperty('--gy', (42 - cy * 7) + '%');
+
+  // 弹簧积分：sv 每帧先被阻尼乘一次，再被位移拉回。
+  // k=.085 / 阻尼 .905 → 一个来回约 360ms，余振 1 秒左右才停，
+  // 是「被撞了一下在晃」，不是「手机在震动」（k 调大就变后者，实测很难看）。
+  svx = (svx - sx * .085) * .905;
+  svy = (svy - sy * .085) * .905;
+  sx += svx; sy += svy;
+  sx = clampN(sx, 8.5); sy = clampN(sy, 7);
+
+  // 倾角 + 甩动加起来要封顶：单独各自限幅，叠加后会到 20°，整张卡像要翻过去
+  const rx = clampN(cx + sx, 17), ry = clampN(cy + sy, 15);
+
+  deck.style.setProperty('--ry', rx.toFixed(2) + 'deg');
+  deck.style.setProperty('--rx', ry.toFixed(2) + 'deg');
+  glare.style.setProperty('--gx', (50 + rx * 8) + '%');
+  glare.style.setProperty('--gy', (42 - ry * 7) + '%');
   chips.forEach((c) => {
     const z = +c.dataset.z;
-    const k = 1 + z / 90;
-    c.style.transform = `translate3d(${(cx * 2.6 * k).toFixed(1)}px,${(-cy * 2.2 * k).toFixed(1)}px,${z}px)`;
+    const k = 1 + z / 120;                 // 越靠前的片漂得越多，做出层深
+    c.style.transform = `translate3d(${(rx * 1.4 * k).toFixed(1)}px,${(-ry * 1.2 * k).toFixed(1)}px,${z}px)`;
   });
-  raf = (Math.abs(tx - cx) > .03 || Math.abs(ty - cy) > .03) ? requestAnimationFrame(tick) : 0;
+
+  const moving = Math.abs(tx - cx) > .03 || Math.abs(ty - cy) > .03 ||
+                 Math.abs(sx) > .02 || Math.abs(sy) > .02 ||
+                 Math.abs(svx) > .02 || Math.abs(svy) > .02;
+  raf = moving ? requestAnimationFrame(tick) : 0;
 }
+
+/* ── A. 指针 ── */
 document.addEventListener('pointermove', (e) => {
+  if (gyroOn) return;                       // 体感开着就别让手指和陀螺仪打架
   const nx = e.clientX / innerWidth - .5;
   const ny = e.clientY / innerHeight - .5;
   tx = nx * 15; ty = -ny * 11;
   if (!raf) raf = requestAnimationFrame(tick);
 });
-document.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick); });
+document.addEventListener('pointerleave', () => {
+  if (gyroOn) return;
+  tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick);
+});
+
+/* ── B. 陀螺仪 ──
+ * 关键点一：不用绝对角度，用「相对开启那一刻的增量」。否则你躺着举手机、
+ *           或者手机本来就斜着拿，卡片一上来就歪到一边。
+ * 关键点二：beta 是前后倾（0=平放朝天，90=竖直），gamma 是左右倾。
+ *           按「手机是一扇窗」来映射 —— 往右压，就看见卡片左侧，和指针右移同向。
+ * 关键点三：横屏时这两个轴会互换，得按 screen.orientation.angle 换回来。
+ */
+let gyroOn = false, baseSet = false, b0 = 0, g0 = 0, gyroTimer = 0;
+
+function readOrient(e) {
+  if (e.beta == null && e.gamma == null) return;
+
+  if (!baseSet) {                        // 第一帧只用来取基准，不产生位移
+    b0 = e.beta || 0; g0 = e.gamma || 0;
+    baseSet = true;
+    clearTimeout(gyroTimer);
+    // 顺手把指针留下的倾角清掉，否则鼠标点完开关，卡片会歪着等你半天
+    tx = 0; ty = 0;
+    if (!raf) raf = requestAnimationFrame(tick);
+    say('on', '体感已开启 · 倾斜试试');
+    return;
+  }
+
+  let dB = (e.beta || 0) - b0;
+  let dG = (e.gamma || 0) - g0;
+  const a = (screen.orientation && screen.orientation.angle) || 0;
+  if (a === 90 || a === 270) {
+    const t = dB;
+    dB = a === 90 ? dG : -dG;
+    dG = a === 90 ? -t : t;
+  }
+
+  tx = clampN(dG * 1.15, 13);
+  ty = clampN(dB * .85, 11);
+  // 传感器每秒推 60 次，角度没变就别再起一帧 —— 否则登录页会一直满帧跑
+  if (!raf && (Math.abs(tx - cx) > .05 || Math.abs(ty - cy) > .05)) raf = requestAnimationFrame(tick);
+}
+
+/* 甩动检测：加速度模长的突变才算「甩」，缓慢翻腕不算 */
+let lastMag = 0, lastShake = 0;
+function readMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a) return;
+  const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+  if (!lastMag) { lastMag = mag; return; }   // 第一帧只当基准，否则一开体感就先自己抖一下
+  const jolt = Math.abs(mag - lastMag);
+  lastMag = mag;
+
+  const now = performance.now();
+  if (jolt > 9 && now - lastShake > 180) {
+    lastShake = now;
+    // 方向取反：甩出去的一瞬间，卡片因为惯性「慢半拍」往反方向倒，
+    // 和你在车上被起步甩向椅背是同一回事
+    svx = clampN(svx - (a.x || 0) * .135, 2.4);
+    svy = clampN(svy + (a.y || 0) * .1, 2.0);
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+}
+
+const sense = $('#sense'), senseTx = $('#senseTx');
+function say(mode, text) {
+  sense.classList.toggle('on', mode === 'on');
+  sense.classList.toggle('mute', mode === 'mute');
+  senseTx.textContent = text;
+}
+
+async function enableGyro() {
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) { say('mute', '这个浏览器没有体感'); return; }
+
+  try {
+    // iOS 13+ 必须挂在一次真实点击里申请，否则永远拿不到数据
+    if (typeof DOE.requestPermission === 'function') {
+      const r = await DOE.requestPermission();
+      if (r !== 'granted') { say('mute', '没给权限 · 用鼠标'); return; }
+    }
+    const DME = window.DeviceMotionEvent;
+    if (DME && typeof DME.requestPermission === 'function') {
+      await DME.requestPermission().catch(() => {});
+    }
+  } catch (_) {
+    say('mute', '这台设备不支持体感'); return;
+  }
+
+  gyroOn = true; baseSet = false;
+  window.addEventListener('deviceorientation', readOrient, true);
+  window.addEventListener('devicemotion', readMotion, true);
+  say('on', '正在读取陀螺仪…');
+
+  // 1.2 秒还没收到任何一帧 —— 桌面浏览器就是这种情况，退回指针
+  clearTimeout(gyroTimer);
+  gyroTimer = setTimeout(() => {
+    if (baseSet) return;
+    gyroOn = false;
+    window.removeEventListener('deviceorientation', readOrient, true);
+    window.removeEventListener('devicemotion', readMotion, true);
+    say('mute', '没读到陀螺仪 · 用鼠标');
+  }, 1200);
+}
+
+sense.addEventListener('click', () => {
+  if (gyroOn) {                              // 再点一次关掉
+    gyroOn = false; baseSet = false;
+    window.removeEventListener('deviceorientation', readOrient, true);
+    window.removeEventListener('devicemotion', readMotion, true);
+    clearTimeout(gyroTimer);
+    tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick);
+    say('', '轻摇手机 · 打开体感');
+    return;
+  }
+  enableGyro();
+});
 
 [user, pass].forEach((el) => el.addEventListener('input', () =>
   el.closest('.field').classList.toggle('filled', !!el.value)));
