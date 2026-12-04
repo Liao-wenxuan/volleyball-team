@@ -198,6 +198,38 @@ describe('账号管理 /api/accounts', () => {
     expect(me.body.player.name).toBe('新人');
   });
 
+  it('队员账号默认「姓名当用户名、队服号码当密码」，且不强制改密', async () => {
+    const p = await request(app)
+      .post('/api/players')
+      .set(auth(s.coachToken))
+      .send({ name: '林小满', number: 7 });
+    const pid = p.body.player.id;
+
+    const acc = await request(app)
+      .post('/api/accounts')
+      .set(auth(s.adminToken))
+      .send({ name: '林小满', role: 'player', playerId: pid });
+    expect(acc.status).toBe(201);
+    expect(acc.body.account.username).toBe('林小满'); // 不给 username 就用球员姓名
+    expect(acc.body.initialPassword).toBe('7'); // 密码就是号码
+    expect(acc.body.account.mustChangePassword).toBe(false); // 号码不该被逼着改掉
+
+    const login = await request(app).post('/api/auth/login').send({ username: '林小满', password: '7' });
+    expect(login.status).toBe(200);
+    expect(login.body.mustChangePassword).toBe(false);
+  });
+
+  it('球员号码没填（默认 0）→ 退回随机密码并要求改密', async () => {
+    const p = await request(app).post('/api/players').set(auth(s.coachToken)).send({ name: '无号人' });
+    const acc = await request(app)
+      .post('/api/accounts')
+      .set(auth(s.adminToken))
+      .send({ name: '无号人', role: 'player', playerId: p.body.player.id });
+    expect(acc.status).toBe(201);
+    expect(acc.body.initialPassword).toHaveLength(10);
+    expect(acc.body.account.mustChangePassword).toBe(true);
+  });
+
   it('用户名重复 → 409', async () => {
     const res = await request(app)
       .post('/api/accounts')

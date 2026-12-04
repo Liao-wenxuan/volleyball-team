@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { db, newId, now, type Role } from '../db';
 import { HttpError, asyncHandler, parse } from '../http';
 import { requireAuth, requireRole, type AuthedRequest } from '../auth';
-import { genPassword } from '../passwords';
+import { genPassword, playerPassword } from '../passwords';
 
 const router = Router();
 router.use(requireAuth);
@@ -27,10 +27,11 @@ const usernameRule = z
   .toLowerCase()
   .min(2, '用户名至少 2 位')
   .max(32, '用户名最多 32 位')
-  .regex(/^[a-z0-9_.-]+$/, '用户名只能包含字母、数字、下划线、点或横线');
+  .regex(/^[\u4e00-\u9fa5a-z0-9_.-]+$/, '用户名只能包含中文、字母、数字、下划线、点或横线');
 
 const createSchema = z.object({
-  username: usernameRule,
+  // 不给就按姓名开：队员账号的规矩是「账号 = 姓名，密码 = 队服号码」
+  username: usernameRule.optional(),
   name: z.string().trim().min(1, '请填姓名').max(20, '姓名最多 20 字'),
   role: z.enum(['coach', 'player']),
   // 队员必填：绑到哪条球员记录上
@@ -88,36 +89,50 @@ router.post(
     const body = parse(createSchema, req.body);
     assertCanManage(me, body.role);
 
-    if (db.prepare('SELECT id FROM users WHERE username = ?').get(body.username)) {
-      throw new HttpError(409, '这个用户名已经被占用了', 'username_taken');
-    }
-
     let playerId: string | null = null;
+    let playerNumber = 0;
+    let playerName = '';
     if (body.role === 'player') {
       if (!body.playerId) throw new HttpError(400, '请选择这个账号对应的球员', 'need_player');
       const p = db
-        .prepare('SELECT id, user_id FROM players WHERE id = ? AND team_id = ?')
-        .get(body.playerId, me.teamId) as { id: string; user_id: string | null } | undefined;
+        .prepare('SELECT id, user_id, name, number FROM players WHERE id = ? AND team_id = ?')
+        .get(body.playerId, me.teamId) as
+        | { id: string; user_id: string | null; name: string; number: number }
+        | undefined;
       if (!p) throw new HttpError(404, '球员不存在', 'not_found');
       if (p.user_id) throw new HttpError(409, '这个球员已经有账号了', 'player_taken');
       playerId = p.id;
+      playerNumber = p.number;
+      playerName = p.name;
+    }
+
+    // 账号优先用调用方给的；不给就按「队员 = 姓名」来
+    const username = (body.username || (body.role === 'player' ? playerName : body.name)).toLowerCase();
+    if (db.prepare('SELECT id FROM users WHERE username = ?').get(username)) {
+      throw new HttpError(409, '这个用户名已经被占用了', 'username_taken');
     }
 
     const userId = newId('u');
-    const initialPassword = genPassword();
+    // 密码就是队服号码（教练好念、队员好记）；号码没填就退回随机密码
+    const numberPw = playerPassword(playerNumber);
+    const initialPassword = numberPw || genPassword();
+    // 队员拿到的是「姓名 + 号码」，本来就是给人念的，不必再逼着改；
+    // 退回随机密码的情况（号码没填）才要求首登改密
+    const needChange = numberPw ? 0 : 1;
     const ts = now();
 
     // email 列还留着 NOT NULL，用 username@local 占位；登录只认 username
     const tx = db.transaction(() => {
       db.prepare(
         `INSERT INTO users (id, username, email, password_hash, name, must_change_pw, status, created_by, created_at)
-         VALUES (?, ?, ?, ?, ?, 1, 'active', ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`
       ).run(
         userId,
-        body.username,
-        `${body.username}@local`,
+        username,
+        `${username}@local`,
         bcrypt.hashSync(initialPassword, 10),
         body.name,
+        needChange,
         me.user.id,
         ts
       );
@@ -134,11 +149,11 @@ router.post(
     res.status(201).json({
       account: {
         id: userId,
-        username: body.username,
+        username,
         name: body.name,
         role: body.role,
         status: 'active',
-        mustChangePassword: true,
+        mustChangePassword: needChange === 1,
         playerId
       },
       // 只在这个响应里出现一次，之后服务器不存明文
@@ -155,16 +170,24 @@ router.post(
     const me = req as unknown as AuthedRequest;
     const target = db
       .prepare(
-        `SELECT u.id, u.name, m.role FROM users u JOIN team_members m ON m.user_id = u.id
+        `SELECT u.id, u.name, m.role, p.number
+           FROM users u
+           JOIN team_members m ON m.user_id = u.id
+           LEFT JOIN players p ON p.user_id = u.id
           WHERE u.id = ? AND m.team_id = ?`
       )
-      .get(req.params.id, me.teamId) as { id: string; name: string; role: Role } | undefined;
+      .get(req.params.id, me.teamId) as { id: string; name: string; role: Role; number: number | null } | undefined;
     if (!target) throw new HttpError(404, '账号不存在', 'not_found');
     assertCanManage(me, target.role);
 
-    const initialPassword = genPassword();
-    db.prepare('UPDATE users SET password_hash = ?, must_change_pw = 1 WHERE id = ?').run(
+    const initialPassword =
+      (target.role === 'player' ? playerPassword(target.number) : null) || genPassword();
+    // 队员的密码就是号码，本来就不该被改掉，重置后也不弹「请先改密码」；
+    // 教练/管理员拿到的是一次性随机码，仍然要求改
+    const needChange = target.role === 'player' ? 0 : 1;
+    db.prepare('UPDATE users SET password_hash = ?, must_change_pw = ? WHERE id = ?').run(
       bcrypt.hashSync(initialPassword, 10),
+      needChange,
       target.id
     );
     res.json({ initialPassword });

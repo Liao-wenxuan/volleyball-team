@@ -17,6 +17,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { db, newId, now, type Role } from '../db';
+import { playerPassword } from '../passwords';
 import { DEFAULT_TEMPLATE, DEFAULT_FORMATION } from '../defaults';
 
 type Args = Record<string, string>;
@@ -124,8 +125,8 @@ function list() {
 
 function create(args: Args) {
   const username = require1(args, 'username').toLowerCase();
-  if (!/^[a-z0-9_.-]{2,32}$/.test(username)) {
-    console.error('用户名只能 2–32 位字母数字下划线点横线（登录时就输这个）');
+  if (!/^[\u4e00-\u9fa5a-z0-9_.-]{2,32}$/.test(username)) {
+    console.error('用户名只能 2–32 位中文、字母、数字、下划线、点或横线（登录时就输这个）');
     process.exit(1);
   }
   const name = (args.name || username).trim().slice(0, 20);
@@ -143,10 +144,12 @@ function create(args: Args) {
 
   // 队员要绑一条球员记录，否则「我的」页没数据。按姓名找，找不到就报错（不自动造球员，避免脏数据）
   let playerId: string | null = null;
+  let playerNumber = 0;
+  let playerName = '';
   if (role === 'player') {
     const want = (args.player || name).trim();
-    const p = db.prepare('SELECT id, user_id FROM players WHERE team_id = ? AND name = ?').get(teamId, want) as
-      | { id: string; user_id: string | null }
+    const p = db.prepare('SELECT id, user_id, name, number FROM players WHERE team_id = ? AND name = ?').get(teamId, want) as
+      | { id: string; user_id: string | null; name: string; number: number }
       | undefined;
     if (!p) {
       console.error(`球队里没有叫「${want}」的球员，先用教练端把人录进去，或用 --player 指定已有球员姓名`);
@@ -157,9 +160,12 @@ function create(args: Args) {
       process.exit(1);
     }
     playerId = p.id;
+    playerNumber = p.number;
+    // 规则里的「姓名」必须是球员档案上的名字，不能用账号名兜（--username zhang 时两者不一样）
+    playerName = p.name;
   }
 
-  const password = genPassword();
+  const password = playerPassword(playerNumber) || genPassword();
   const userId = newId('u');
   const ts = now();
   const tx = db.transaction(() => {
@@ -188,23 +194,30 @@ function create(args: Args) {
 
 function reset(args: Args) {
   const username = require1(args, 'username').toLowerCase();
-  const u = db.prepare('SELECT id, name FROM users WHERE username = ?').get(username) as
-    | { id: string; name: string }
-    | undefined;
+  const u = db
+    .prepare(
+      `SELECT u.id, u.name, p.number
+         FROM users u LEFT JOIN players p ON p.user_id = u.id
+        WHERE u.username = ?`
+    )
+    .get(username) as { id: string; name: string; number: number | null } | undefined;
   if (!u) {
     console.error(`没有这个账号：${username}`);
     process.exit(1);
   }
-  const password = genPassword();
-  db.prepare('UPDATE users SET password_hash = ?, must_change_pw = 1, status = \'active\' WHERE id = ?').run(
+  // 球员重置回队服号码（跟建号规则一致），其他人还是随机码
+  const numberPw = playerPassword(u.number);
+  const password = numberPw || genPassword();
+  db.prepare('UPDATE users SET password_hash = ?, must_change_pw = ?, status = \'active\' WHERE id = ?').run(
     bcrypt.hashSync(password, 10),
+    numberPw ? 0 : 1,
     u.id
   );
   console.log('────────────────────────────────');
   console.log(`  已重置：${username}（${u.name}）`);
   console.log(`  新密码：${password}`);
   console.log('────────────────────────────────');
-  console.log('下次登录会被要求改成自己的密码。');
+  console.log(numberPw ? '队员密码就是队服号码，登录后不会被强制改密。' : '下次登录会被要求改成自己的密码。');
 }
 
 function setStatus(args: Args, status: 'active' | 'disabled') {
