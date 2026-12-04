@@ -290,37 +290,60 @@ async function submit() {
 }
 
 /*
- * 输入框：原样式是 px，这里 ×2 换成 rpx（750rpx = 375px 设计稿）。
- * 边框 hover/focus 用 focused class 驱动，不用 :focus 伪类 —— 
- * uni-app 的 input 编译后是自定义元素，伪类在部分 WebView 不可靠。
+ * 输入框。
+ * 两个尺寸坑都是量出来的，不是猜的：
+ * 1. uni-input 默认 content-box。只写 width:100% 的话，宽度是 100% + 左右 padding
+ *    + 边框，实测 323px，而卡片内容区只有 296px —— 输入框直接顶穿卡片右边（右边缘
+ *    370 > 卡片 365）。这就是「输入框跑出边框」的真凶。必须 box-sizing: border-box。
+ * 2. 高度同理：height 90rpx 叠加 padding 24rpx×2 后实际 74px，像块砖。改成定高 92rpx
+ *    并把内层 input 撑满，才是 48px 的正常输入框。
+ * 3. 焦点态用 .focused class（原因见文件头注释），不用 :focus。
+ * 4. 内层 input 字号固定 16px：iOS 上小于 16px 时一聚焦就自动放大页面。
  */
 .input {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
-  height: 90rpx;
-  padding: 24rpx;
-  border-radius: 24rpx;
-  border: 3rpx solid lightgrey;
-  outline: none;
-  background: transparent;
-  font-size: 30rpx;
+  height: 92rpx;
+  padding: 0 26rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid var(--input-line);
+  background: var(--card);
   color: var(--ink);
-  transition: all 0.3s cubic-bezier(0.19, 1, 0.22, 1);
-  box-shadow: 0 0 40rpx -36px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  outline: none;
+  transition: border-color 0.25s cubic-bezier(0.19, 1, 0.22, 1), box-shadow 0.25s cubic-bezier(0.19, 1, 0.22, 1);
 }
-/*
- * focus 反馈用 :focus 伪类打在原生 input 上，并加 :deep 穿透 scoped。
- * 两个坑都踩过：
- * 1. @focus 加 class —— uni-app 把事件绑在外层 uni-input，原生 input 拿到焦点
- *    时组件的 @focus 未必触发（实测 tap 后 class 没加上）
- * 2. .input:focus —— scoped 编译成 .input[data-v-xxx]:focus，但 data-v 属性在
- *    外层 uni-input 上、原生 input 没有，规则匹配不到（实测 :focus=true 但样式没变）
- * :deep 绕过这两层，直接命中浏览器原生焦点状态。
- */
 
-.input.focused {
-  border: 4rpx solid var(--navy);
-  box-shadow: 0 0 40rpx -34px rgba(20, 33, 61, 0.45);
+/* 真正的 <input> 在里层，不撑满的话点上半截没反应、光标也不在中间 */
+.input :deep(.uni-input-wrapper),
+.input :deep(.uni-input-input) {
+  height: 100%;
 }
+.input :deep(.uni-input-input) {
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  caret-color: var(--navy);
+}
+
+/*
+ * Chrome 自动填充会往 input 上刷一块浅蓝底，把整个输入框糊成蓝色（截图里就是这个）。
+ * :autofill 的底色改不动，只能用超大内阴影盖住；文字色也得单独给，
+ * 因为 -webkit-text-fill-color 的优先级高于 color。
+ */
+.input :deep(.uni-input-input:-webkit-autofill) {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+  caret-color: var(--ink);
+}
+
+/* 聚焦：描边变藏青 + 一圈很淡的外环，比加粗边框更稳（不会让布局抖 1px） */
+.input.focused {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 6rpx var(--navy-soft);
+}
+
 .ph { color: var(--ink-3); font-size: 26rpx; }
 
 .err {
