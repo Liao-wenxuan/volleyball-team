@@ -77,6 +77,9 @@ export async function loadSummary(): Promise<MeSummary | null> {
 /** 未登录直接踢到登录页。tab 页 onShow 里调用。 */
 export function requireLogin(): boolean {
   if (logged.value && getToken()) return true;
-  uni.reLaunch({ url: '/pages/login/index' });
+  // 不能在 onShow 里同步 reLaunch：那一刻页面正在初始化，uni 会立刻拆实例，
+  // 生命周期接着往下走就读到 undefined 的 $page，控制台每次冷启动刷三条红字。
+  // 挪到下一个宏任务，等这次 onShow 走完再跳。
+  setTimeout(() => uni.reLaunch({ url: '/pages/login/index' }), 0);
   return false;
 }
