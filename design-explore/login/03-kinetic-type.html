@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>03 文字阶梯 · 登录</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:#f2f0ea;color:#17202e;overflow:hidden;position:relative;
+  display:grid;place-items:center;
+}
+:root{--navy:#14213d;--brick:#a6402c}
+
+/* ══ 顶部巨字：故意比屏幕宽一点，两边被裁掉，像刊物封面被裁切的标题 ══ */
+.type{position:fixed;left:50%;top:2px;z-index:0;display:flex;pointer-events:none;
+  transform:translateX(-50%);
+  font-size:132px;font-weight:900;line-height:.9;letter-spacing:-.015em;white-space:nowrap}
+.type span{display:block;color:rgba(20,33,61,.035);-webkit-text-stroke:1.8px rgba(20,33,61,.2);
+  transform:translate3d(var(--x,0),var(--y,0),0);
+  transition:transform .55s cubic-bezier(.22,1,.36,1),clip-path .9s cubic-bezier(.22,1,.36,1);
+  clip-path:inset(104% 0 0 0)}
+.type span:nth-child(2){color:rgba(166,64,44,.04);-webkit-text-stroke-color:rgba(166,64,44,.3)}
+body.ready .type span{clip-path:inset(0 0 -10% 0)}
+body.ready .type span:nth-child(1){transition-delay:.05s}
+body.ready .type span:nth-child(2){transition-delay:.13s}
+body.ready .type span:nth-child(3){transition-delay:.21s}
+
+/* 右下角一块实色砖红，平衡描边字的轻；形状缓慢变形 */
+.blob{position:fixed;right:-76px;bottom:-84px;width:270px;height:270px;background:var(--brick);
+  z-index:0;opacity:.94;
+  clip-path:polygon(26% 0,100% 14%,100% 100%,0 86%);
+  animation:blob 11s ease-in-out infinite alternate}
+@keyframes blob{to{clip-path:polygon(8% 8%,100% 0,90% 100%,0 100%)}}
+
+/* ══ 结构 ══ */
+.stage{position:relative;z-index:2;width:min(402px,100%);
+  padding:112px 26px 26px;display:flex;flex-direction:column;justify-content:center;
+  min-height:100dvh}
+.bar{display:flex;align-items:center;gap:9px;font-size:9.5px;letter-spacing:.28em;
+  color:#8f98a8;font-weight:700;margin-bottom:26px}
+.bar .dot{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+
+.head{margin-bottom:24px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:800;
+  letter-spacing:.26em;color:var(--brick);margin-bottom:14px}
+.kicker::before{content:"";width:22px;height:2px;background:var(--brick)}
+.head h1{font-size:42px;line-height:1.06;font-weight:900;letter-spacing:-.04em;color:var(--navy)}
+.head h1 i{font-style:normal;position:relative;display:inline-block}
+.head h1 i::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:7px;
+  background:var(--brick);opacity:.9;z-index:-1;transform:scaleX(0);transform-origin:left;
+  transition:transform .6s cubic-bezier(.22,1,.36,1) .45s}
+body.ready .head h1 i::after{transform:scaleX(1)}
+
+/* ══ 卡片 ══ */
+.card{position:relative;background:#fff;border:1.5px solid var(--navy);border-radius:2px;
+  padding:24px 22px 20px;box-shadow:9px 9px 0 rgba(20,33,61,.07);
+  transform:translateY(26px);opacity:0;
+  transition:transform .7s cubic-bezier(.22,1,.36,1) .3s,opacity .5s ease .3s}
+body.ready .card{transform:translateY(0);opacity:1}
+.card.jolt{animation:jolt .4s cubic-bezier(.36,.07,.19,.97)}
+@keyframes jolt{0%,100%{transform:skewX(0)}25%{transform:skewX(-2.6deg) translateX(-5px)}
+  60%{transform:skewX(1.8deg) translateX(4px)}80%{transform:skewX(-.8deg)}}
+
+.ct{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.ct b{font-size:12px;letter-spacing:.3em;color:var(--navy);font-weight:900}
+.ct span{font-size:9px;letter-spacing:.2em;color:#b3bac8}
+
+.field{position:relative;margin-top:20px}
+.field label{display:block;font-size:9px;font-weight:800;letter-spacing:.24em;color:#9aa4b6;
+  margin-bottom:6px;transition:color .25s,transform .25s}
+.field:focus-within label{color:var(--brick);transform:translateX(2px)}
+.field input{width:100%;height:34px;border:0;border-bottom:2px solid #dfe3ea;outline:none;
+  background:transparent;font-size:16px;color:var(--navy);font-weight:600;
+  font-family:inherit;letter-spacing:.01em;transition:border-color .3s}
+.field input::placeholder{color:#c3cad6;font-weight:400;font-size:13px;letter-spacing:.06em}
+.field .bar2{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--brick);
+  transform:scaleX(0);transform-origin:left;transition:transform .42s cubic-bezier(.22,1,.36,1)}
+.field:focus-within .bar2{transform:scaleX(1)}
+.field:focus-within input{border-bottom-color:transparent}
+/* 字段聚焦时右侧浮出一个浅色大字，像稿纸上的批注 */
+.field::after{content:attr(data-mark);position:absolute;right:2px;bottom:12px;font-size:46px;font-weight:900;
+  color:rgba(20,33,61,.06);pointer-events:none;opacity:0;transform:translateY(6px) scale(.9);
+  transition:opacity .3s,transform .4s cubic-bezier(.34,1.56,.64,1);line-height:1}
+.field:focus-within::after{opacity:1;transform:translateY(0) scale(1)}
+
+/* ══ 按钮 ══ */
+.cta{position:relative;margin-top:26px}
+.go{position:relative;width:100%;height:54px;border:0;background:var(--navy);color:#fff;
+  cursor:pointer;overflow:hidden;isolation:isolate;font-family:inherit;
+  transition:transform .14s cubic-bezier(.2,.8,.3,1)}
+.go::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--brick);
+  transform:translateY(101%);transition:transform .38s cubic-bezier(.22,1,.36,1)}
+.go:active::before,.go.is-loading::before{transform:translateY(0)}
+.go:active{transform:translateY(2px)}
+.wrap{position:relative;display:flex;justify-content:center;z-index:2}
+.wrap span{display:inline-block;font-size:14px;font-weight:900;letter-spacing:.4em}
+.go:hover .wrap span{animation:flip .5s cubic-bezier(.34,1.56,.64,1) both}
+.go:hover .wrap span:nth-child(2){animation-delay:.06s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg) translateY(-2px)}100%{transform:rotateX(0)}}
+
+.err{position:absolute;left:0;right:0;top:-19px;font-size:11px;font-weight:800;letter-spacing:.06em;
+  color:var(--brick);opacity:0;transform:translateY(3px);transition:opacity .18s,transform .2s}
+.err.on{opacity:1;transform:translateY(0)}
+
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;
+  font-size:9.5px;letter-spacing:.14em;color:#a8b0bf}
+.foot b{color:#6b7488;font-weight:700}
+
+/* ══ 成功：砖红幕布 ══ */
+.curtain{position:fixed;inset:0;z-index:20;background:var(--brick);
+  transform:translateY(101%);pointer-events:none;display:grid;place-items:center;
+  transition:transform .58s cubic-bezier(.66,0,.34,1)}
+.curtain.on{transform:translateY(0);pointer-events:auto}
+.curtain-in{text-align:center;color:#fff}
+.curtain-in .big{font-size:74px;font-weight:900;letter-spacing:.06em;line-height:1;
+  display:flex;gap:10px;justify-content:center}
+.curtain-in .big i{font-style:normal;opacity:0;transform:translateY(30px);
+  transition:opacity .4s,transform .6s cubic-bezier(.34,1.56,.64,1)}
+.curtain.on .big i{opacity:1;transform:translateY(0)}
+.curtain.on .big i:nth-child(2){transition-delay:.1s}
+.curtain-in .ln{width:0;height:1px;background:rgba(255,255,255,.7);margin:22px auto;
+  transition:width .6s .3s cubic-bezier(.22,1,.36,1)}
+.curtain.on .ln{width:170px}
+.curtain-in .sm{font-size:10px;letter-spacing:.34em;opacity:.82}
+
+.back{position:fixed;left:16px;top:16px;z-index:30;font-size:12px;color:#5a6478;text-decoration:none;
+  padding:7px 13px;border:1px solid rgba(20,33,61,.14);background:rgba(255,255,255,.75);
+  transition:transform .18s,background .18s}
+.back:hover{transform:translateX(-2px);background:#fff}
+@media (max-width:420px){.back{left:10px;top:10px;padding:5px 11px;font-size:11px;opacity:.72}}
+</style>
+</head>
+<body>
+
+<div class="type"><span>排</span><span>球</span><span>队</span></div>
+<div class="blob"></div>
+<a class="back" href="index.html">‹ 全部方向</a>
+
+<div class="stage">
+  <div class="bar"><span class="dot"></span><span>PLAYER / 队员端</span><span>NO.05</span></div>
+
+  <div class="head">
+    <div class="kicker">TRAIN · LEAVE · GROW</div>
+    <h1>归队<br><i>签个到</i></h1>
+  </div>
+
+  <div class="card" id="card">
+    <div class="ct"><b>登 录</b><span>SIGN IN</span></div>
+
+    <div class="field" data-mark="名">
+      <label>USERNAME</label>
+      <input id="user" type="text" placeholder="你的用户名" autocomplete="username" spellcheck="false">
+      <i class="bar2"></i>
+    </div>
+
+    <div class="field" data-mark="密">
+      <label>PASSWORD</label>
+      <input id="pass" type="password" placeholder="你的密码" autocomplete="current-password">
+      <i class="bar2"></i>
+    </div>
+
+    <div class="cta">
+      <div class="err" id="err">用户名或密码不对</div>
+      <button class="go" id="go" aria-label="登录">
+        <span class="wrap" id="wrap"><span>登</span><span>录</span></span>
+      </button>
+    </div>
+
+    <div class="foot"><span>账号由教练发放</span><span>DEMO <b>lwx / 213546</b></span></div>
+  </div>
+</div>
+
+<div class="curtain" id="curtain">
+  <div class="curtain-in">
+    <div class="big"><i>归</i><i>队</i></div>
+    <div class="ln"></div>
+    <div class="sm">廖文轩 · 二传 · 5 号</div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const card = $('#card'), go = $('#go'), err = $('#err'), curtain = $('#curtain'), wrap = $('#wrap');
+const user = $('#user'), pass = $('#pass');
+const GLYPH = '排球队训练扣传球拦网发球防守轮转';
+
+requestAnimationFrame(() => document.body.classList.add('ready'));
+
+/* ── 巨字视差：三字不同系数，指针一动就有纵深 ── */
+const spans = [...document.querySelectorAll('.type span')];
+document.addEventListener('pointermove', (e) => {
+  const nx = e.clientX / innerWidth - .5;
+  const ny = e.clientY / innerHeight - .5;
+  spans.forEach((s, i) => {
+    const d = [1, -1.5, .7][i] || 1;
+    s.style.setProperty('--x', (nx * 22 * d).toFixed(1) + 'px');
+    s.style.setProperty('--y', (ny * 16 * d).toFixed(1) + 'px');
+  });
+});
+
+let busy = false, ticker = 0;
+function scramble(on) {
+  clearInterval(ticker);
+  if (!on) return;
+  ticker = setInterval(() => {
+    wrap.innerHTML = '';
+    for (let i = 0; i < 2; i++) {
+      const s = document.createElement('span');
+      s.textContent = GLYPH[(Math.random() * GLYPH.length) | 0];
+      wrap.appendChild(s);
+    }
+  }, 70);
+}
+function fail(msg) {
+  err.textContent = msg;
+  err.classList.add('on');
+  card.classList.remove('jolt');
+  void card.offsetWidth;
+  card.classList.add('jolt');
+  setTimeout(() => err.classList.remove('on'), 2600);
+}
+go.addEventListener('click', async () => {
+  if (busy) return;
+  err.classList.remove('on');
+  if (!user.value.trim()) return fail('先填用户名');
+  if (!pass.value) return fail('再填密码');
+
+  busy = true;
+  go.classList.add('is-loading');
+  scramble(true);
+  await new Promise((r) => setTimeout(r, 1200));
+  scramble(false);
+  wrap.innerHTML = '<span>登</span><span>录</span>';
+
+  if (pass.value !== '213546') {
+    go.classList.remove('is-loading');
+    busy = false;
+    return fail('用户名或密码不对');
+  }
+  curtain.classList.add('on');
+  await new Promise((r) => setTimeout(r, 2300));
+  curtain.classList.remove('on');
+  go.classList.remove('is-loading');
+  busy = false;
+});
+</script>
+</body>
+</html>

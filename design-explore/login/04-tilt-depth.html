@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>04 立体切片 · 登录</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:#e9ecf3;color:#17202e;overflow:hidden;
+  display:grid;place-items:center;
+}
+:root{--navy:#14213d;--brick:#a6402c}
+
+/* 背景：一束顶光 + 底部渐变，给 3D 一个「舞台」而不是白纸 */
+.bg{position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(80% 55% at 50% -10%,#ffffff 0%,rgba(255,255,255,0) 58%),
+    radial-gradient(55% 38% at 12% 106%,rgba(166,64,44,.16),transparent 70%),
+    radial-gradient(50% 34% at 92% 8%,rgba(110,140,200,.2),transparent 72%),
+    linear-gradient(180deg,#e6eaf2,#ccd4e2)}
+.bg::after{content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(20,33,61,.18) .8px,transparent .8px);
+  background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(circle at 50% 45%,#000 10%,transparent 68%);
+  mask-image:radial-gradient(circle at 50% 45%,#000 10%,transparent 68%);
+  opacity:.5}
+
+/* ══ 3D 场景 ══ */
+.scene{position:relative;z-index:2;width:min(410px,100%);padding:26px;
+  perspective:1100px;perspective-origin:50% 50%}
+.deck{position:relative;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .12s linear;will-change:transform}
+
+/* 卡片投影：跟着倾角反方向移动，像光源在上面 */
+.cast{position:absolute;left:6%;right:6%;bottom:-26px;height:60px;z-index:-2;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(20,33,61,.42),transparent 72%);
+  filter:blur(16px);
+  transform:translate3d(calc(var(--ry,0deg) * -1.4),calc(var(--rx,0deg) * 1.2),-40px)}
+
+/* 漂浮切片 */
+.chip{position:absolute;background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 18px 34px -16px rgba(20,33,61,.4);backdrop-filter:blur(7px);
+  border-radius:16px;display:grid;place-items:center;font-weight:900;color:var(--navy);
+  transition:transform .1s linear;will-change:transform}
+.c1{width:54px;height:54px;left:10px;top:-58px;z-index:5;font-size:20px;
+  background:linear-gradient(160deg,#a6402c,#c2553c);color:#fff;border-color:rgba(255,255,255,.3)}
+.c2{width:60px;height:60px;right:14px;top:-64px;z-index:-1;border-radius:18px;
+  background:linear-gradient(160deg,#1d2f57,#14213d)}
+.c3{right:16px;bottom:-24px;z-index:5;padding:9px 14px;font-size:11px;letter-spacing:.12em;border-radius:99px}
+.c4{left:14px;bottom:-30px;z-index:5;width:72px;height:44px;border-radius:12px;gap:3px;
+  display:flex;align-items:flex-end;padding:8px}
+.c4 i{flex:1;background:linear-gradient(180deg,#7f9dd8,#4d6ea8);border-radius:2px}
+
+/* ══ 主卡片 ══ */
+.card{position:relative;background:linear-gradient(168deg,#ffffff 0%,#f9fafc 60%,#f2f4f9 100%);
+  border:1px solid #fff;border-radius:28px;padding:30px 26px 24px;
+  box-shadow:0 44px 70px -34px rgba(20,33,61,.5),0 2px 6px rgba(20,33,61,.06),
+             inset 0 1px 0 #fff;
+  overflow:hidden;
+  transition:box-shadow .3s ease}
+.glare{position:absolute;inset:0;pointer-events:none;border-radius:inherit;mix-blend-mode:soft-light;
+  background:radial-gradient(360px circle at var(--gx,50%) var(--gy,0%),#fff,transparent 58%);
+  opacity:.9}
+.card.is-err{animation:recoil .5s cubic-bezier(.34,1.3,.64,1)}
+@keyframes recoil{
+  0%{transform:translateZ(0) rotateX(0)}
+  30%{transform:translateZ(-26px) rotateX(-7deg)}
+  62%{transform:translateZ(10px) rotateX(3deg)}
+  100%{transform:translateZ(0) rotateX(0)}
+}
+.card.ok{transform:translateY(-10px) scale(1.015);box-shadow:0 60px 100px -40px rgba(20,33,61,.45)}
+.deck.lift .chip{opacity:0;transition:opacity .3s ease}
+.card{transition:transform .6s cubic-bezier(.34,1.4,.64,1),box-shadow .4s ease}
+
+.head{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(150deg,#1d2f57,#0e1830);
+  display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 8px 16px -8px rgba(14,24,48,.9)}
+.logo svg{width:21px;height:21px}
+.h-t{font-size:11px;font-weight:800;letter-spacing:.16em;color:#8b95a8}
+.h-s{font-size:14px;font-weight:900;color:var(--navy);margin-top:2px;letter-spacing:.01em}
+
+h1{font-size:29px;font-weight:900;letter-spacing:-.03em;color:var(--navy);line-height:1.16}
+h1 span{color:var(--brick)}
+.sub{font-size:12.5px;color:#7d8798;margin-top:8px;line-height:1.6}
+
+/* 输入：白底凹槽，聚焦时整块浮起一点 */
+.field{position:relative;margin-top:16px}
+.field .lab{position:absolute;left:16px;top:15px;font-size:15px;color:#a3acbb;pointer-events:none;
+  transition:top .3s cubic-bezier(.22,1,.36,1),font-size .3s,color .3s,letter-spacing .3s}
+.field input{width:100%;height:54px;padding:22px 16px 6px;border-radius:15px;outline:none;
+  border:1.5px solid #e4e8f0;background:#fff;font:inherit;font-size:16px;color:var(--navy);
+  transition:border-color .25s,box-shadow .25s,transform .25s cubic-bezier(.22,1,.36,1)}
+.field input::placeholder{color:transparent}
+.field:focus-within input{border-color:#b9c6e0;
+  box-shadow:0 12px 26px -18px rgba(20,33,61,.6),0 0 0 5px rgba(127,157,216,.14);
+  transform:translateY(-2px)}
+.field:focus-within .lab,.field.filled .lab{top:9px;font-size:9px;letter-spacing:.2em;color:var(--brick)}
+
+/* ══ 按钮：实心 3D，按下去是真的「压进卡面」 ══ */
+.cta{position:relative;margin-top:28px;padding-bottom:7px}
+.go{position:relative;width:100%;height:56px;border:0;border-radius:16px;cursor:pointer;
+  background:linear-gradient(180deg,#2a4070,#16233f);color:#fff;font:inherit;font-size:14px;
+  font-weight:900;letter-spacing:.36em;text-indent:.36em;overflow:hidden;
+  box-shadow:0 7px 0 #0d1830,0 22px 34px -16px rgba(13,24,48,.8);
+  transition:transform .12s cubic-bezier(.2,.8,.3,1),box-shadow .12s ease}
+.go:active{transform:translateY(7px);box-shadow:0 0 0 #0d1830,0 8px 14px -8px rgba(13,24,48,.7)}
+/* 掠过的高光，按下去时被挤到一边 */
+.go .shine{position:absolute;top:-60%;bottom:-60%;width:40%;left:-60%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);
+  animation:shine 4s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,55%{left:-60%}100%{left:120%}}
+.go .tx{position:relative;z-index:2;transition:opacity .2s,transform .3s}
+.go.is-loading .tx{opacity:0;transform:translateY(-6px)}
+.lds{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;
+  justify-content:center;gap:6px;opacity:0;z-index:2}
+.go.is-loading .lds{opacity:1}
+.lds i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.4;animation:bounce .9s infinite}
+.lds i:nth-child(2){animation-delay:.12s}.lds i:nth-child(3){animation-delay:.24s}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-5px);opacity:1}}
+
+.err{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:11px;font-weight:700;
+  color:#c04a33;opacity:0;transform:translateY(3px);transition:.2s}
+.err.on{opacity:1;transform:translateY(0)}
+
+.foot{display:flex;justify-content:center;gap:6px;margin-top:14px;font-size:10.5px;color:#a3acbb}
+.foot b{color:#6d7a8e}
+
+/* ══ 成功层 ══ */
+.pop{position:absolute;inset:0;z-index:6;border-radius:inherit;display:grid;place-items:center;
+  background:linear-gradient(168deg,#fff,#fafbfe);opacity:0;pointer-events:none;
+  transition:opacity .35s ease .1s}
+.pop.on{opacity:1}
+.pop-in{text-align:center;transform:scale(.86);transition:transform .55s cubic-bezier(.34,1.56,.64,1)}
+.pop.on .pop-in{transform:scale(1)}
+.tick{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#2f7d5e,#1e6b4c);color:#fff;
+  box-shadow:0 20px 34px -16px rgba(30,107,76,.7)}
+.tick svg{width:30px;height:30px;stroke-dasharray:30;stroke-dashoffset:30}
+.pop.on .tick svg{animation:draw .42s .22s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pop-t{font-size:19px;font-weight:900;color:var(--navy)}
+.pop-s{font-size:11px;color:#8b95a8;margin-top:6px;letter-spacing:.14em}
+
+/* 碎片 */
+.conf{position:fixed;width:7px;height:7px;border-radius:2px;z-index:9;
+  pointer-events:none;opacity:0;animation:conf .95s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes conf{
+  0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.5)}
+}
+
+.back{position:fixed;left:16px;top:16px;z-index:30;font-size:12px;color:#5a6478;text-decoration:none;
+  padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.8);border:1px solid rgba(20,33,61,.08);
+  transition:transform .18s,background .18s}
+.back:hover{transform:translateX(-2px);background:#fff}
+@media (max-width:420px){.back{left:10px;top:10px;padding:5px 11px;font-size:11px;opacity:.72}}
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<a class="back" href="index.html">‹ 全部方向</a>
+
+<div class="scene">
+  <div class="deck" id="deck">
+    <div class="cast"></div>
+    <div class="chip c1" data-z="70">12</div>
+    <div class="chip c2" data-z="-30">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#8fa9d6" stroke-width="1.6" stroke-linecap="round" style="width:24px;height:24px">
+        <circle cx="16" cy="16" r="13"/><path d="M3.4 12.6c8.4 2.4 17 2 25-3.4M5.6 25C9 15 14.6 9.2 24.2 5.8M16.8 2.8c-2.6 8.6-2.4 18.6 1.4 26.4"/>
+      </svg>
+    </div>
+    <div class="chip c3" data-z="40">二传 · SETTER</div>
+    <div class="chip c4" data-z="-20">
+      <i style="height:40%"></i><i style="height:70%"></i><i style="height:52%"></i><i style="height:88%"></i>
+    </div>
+
+    <div class="card" id="card">
+      <div class="glare" id="glare"></div>
+
+      <div class="head">
+        <div class="logo">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="16" cy="16" r="13.2"/><path d="M3.2 12.4c8.4 2.6 17.2 2.2 25.4-3.4M5.4 25.4C9 15 14.6 9 24.4 5.6M16.6 2.6c-2.6 8.6-2.4 18.6 1.4 26.6"/>
+          </svg>
+        </div>
+        <div><div class="h-t">VOLLEYBALL TEAM</div><div class="h-s">队员端</div></div>
+      </div>
+
+      <h1>今天也<span>练一练</span></h1>
+      <p class="sub">登录后查看本周训练与请假记录</p>
+
+      <div class="field" id="f1">
+        <input id="user" type="text" placeholder=" " autocomplete="username" spellcheck="false">
+        <span class="lab">用户名</span>
+      </div>
+      <div class="field" id="f2">
+        <input id="pass" type="password" placeholder=" " autocomplete="current-password">
+        <span class="lab">密码</span>
+      </div>
+
+      <div class="cta">
+        <div class="err" id="err">用户名或密码不对</div>
+        <button class="go" id="go" aria-label="登录">
+          <span class="shine"></span>
+          <span class="tx">登 录</span>
+          <span class="lds"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+
+      <div class="foot">账号由教练发放 · 试 <b>lwx / 213546</b></div>
+
+      <div class="pop" id="pop">
+        <div class="pop-in">
+          <div class="tick">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg>
+          </div>
+          <div class="pop-t">欢迎归队</div>
+          <div class="pop-s">廖文轩 · 二传 · 5 号</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const deck = $('#deck'), card = $('#card'), glare = $('#glare'), go = $('#go'), err = $('#err'), pop = $('#pop');
+const user = $('#user'), pass = $('#pass');
+const chips = [...document.querySelectorAll('.chip')];
+
+/* ── 倾斜：目标值 → 每帧插值，松手会自己回正 ── */
+let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+function tick() {
+  cx += (tx - cx) * .11;
+  cy += (ty - cy) * .11;
+  deck.style.setProperty('--ry', cx.toFixed(2) + 'deg');
+  deck.style.setProperty('--rx', cy.toFixed(2) + 'deg');
+  glare.style.setProperty('--gx', (50 + cx * 8) + '%');
+  glare.style.setProperty('--gy', (42 - cy * 7) + '%');
+  chips.forEach((c) => {
+    const z = +c.dataset.z;
+    const k = 1 + z / 90;
+    c.style.transform = `translate3d(${(cx * 2.6 * k).toFixed(1)}px,${(-cy * 2.2 * k).toFixed(1)}px,${z}px)`;
+  });
+  raf = (Math.abs(tx - cx) > .03 || Math.abs(ty - cy) > .03) ? requestAnimationFrame(tick) : 0;
+}
+document.addEventListener('pointermove', (e) => {
+  const nx = e.clientX / innerWidth - .5;
+  const ny = e.clientY / innerHeight - .5;
+  tx = nx * 15; ty = -ny * 11;
+  if (!raf) raf = requestAnimationFrame(tick);
+});
+document.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(tick); });
+
+[user, pass].forEach((el) => el.addEventListener('input', () =>
+  el.closest('.field').classList.toggle('filled', !!el.value)));
+
+/* ── 成功碎片 ── */
+function confetti() {
+  const colors = ['#a6402c', '#14213d', '#7f9dd8', '#2f7d5e', '#e0a06a'];
+  const cx = innerWidth / 2, cy = innerHeight * .46;
+  for (let i = 0; i < 30; i++) {
+    const d = document.createElement('i');
+    d.className = 'conf';
+    const a = Math.random() * Math.PI * 2;
+    const r = 100 + Math.random() * 170;
+    d.style.left = cx + 'px';
+    d.style.top = cy + 'px';
+    d.style.background = colors[i % colors.length];
+    d.style.setProperty('--dx', (Math.cos(a) * r).toFixed(0) + 'px');
+    d.style.setProperty('--dy', (Math.sin(a) * r - 50).toFixed(0) + 'px');
+    d.style.setProperty('--rot', ((Math.random() * 720) | 0) + 'deg');
+    d.style.animationDelay = (Math.random() * .12) + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1200);
+  }
+}
+
+let busy = false;
+function fail(msg) {
+  err.textContent = msg;
+  err.classList.add('on');
+  card.classList.remove('is-err');
+  void card.offsetWidth;
+  card.classList.add('is-err');
+  setTimeout(() => { err.classList.remove('on'); card.classList.remove('is-err'); }, 2600);
+}
+go.addEventListener('click', async () => {
+  if (busy) return;
+  err.classList.remove('on');
+  if (!user.value.trim()) return fail('先填用户名');
+  if (!pass.value) return fail('密码还没填');
+
+  busy = true;
+  go.classList.add('is-loading');
+  await new Promise((r) => setTimeout(r, 1050));
+  go.classList.remove('is-loading');
+
+  if (pass.value !== '213546') {
+    busy = false;
+    return fail('用户名或密码不对');
+  }
+  deck.classList.add('lift');
+  card.classList.add('ok');
+  confetti();
+  await new Promise((r) => setTimeout(r, 360));
+  pop.classList.add('on');
+  await new Promise((r) => setTimeout(r, 2300));
+  pop.classList.remove('on');
+  card.classList.remove('ok');
+  deck.classList.remove('lift');
+  busy = false;
+});
+
+</script>
+</body>
+</html>

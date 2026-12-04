@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录页 · 六个方向</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:#0a0e16;color:#e8edf6;min-height:100vh;
+  padding:56px 28px 72px;
+  background-image:
+    radial-gradient(60% 40% at 50% -6%,rgba(90,130,220,.16),transparent 62%),
+    radial-gradient(40% 30% at 90% 100%,rgba(166,64,44,.12),transparent 70%);
+}
+.wrap{max-width:820px;margin:0 auto}
+
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:10.5px;letter-spacing:.32em;
+  color:#6f83a6;font-weight:700;margin-bottom:18px}
+.eyebrow::before{content:"";width:26px;height:1px;background:#a6402c}
+h1{font-size:38px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+h1 span{color:#8fa9d6}
+.lead{margin-top:14px;font-size:14px;line-height:1.85;color:#93a1b8;max-width:560px}
+.lead b{color:#e8edf6;font-weight:700}
+.lead kbd{font:inherit;font-size:12.5px;padding:1px 7px;border-radius:5px;background:#1a2336;
+  border:1px solid #2a3550;color:#c9d6ea}
+
+.hr{height:1px;background:linear-gradient(90deg,#1e2840,transparent);margin:34px 0 30px}
+
+/* ══ 网格 ══ */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,224px);gap:22px;justify-content:center;align-items:stretch}
+.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;width:224px;
+  background:#111827;border:1px solid #1d2840;border-radius:18px;padding:14px;
+  transition:transform .32s cubic-bezier(.22,1,.36,1),border-color .32s,box-shadow .32s;
+  position:relative}
+.card:hover{transform:translateY(-6px);border-color:#33456b;
+  box-shadow:0 26px 50px -26px rgba(0,0,0,.9),0 0 0 1px rgba(143,169,214,.14)}
+.card:active{transform:translateY(-2px) scale(.995)}
+
+.ph{position:relative;width:196px;height:424px;border-radius:12px;overflow:hidden;
+  background:#05070c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.ph iframe{position:absolute;left:0;top:0;width:390px;height:844px;border:0;
+  transform:scale(.50256);transform-origin:top left;pointer-events:none}
+.ph::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.14),transparent 18%,transparent 82%,rgba(0,0,0,.3))}
+
+.meta{display:flex;align-items:baseline;gap:8px;margin:14px 2px 0}
+.no{font:700 10px/1 ui-monospace,monospace;color:#a6402c;letter-spacing:.1em}
+.name{font-size:15px;font-weight:900;letter-spacing:.01em}
+.en{margin:6px 2px 0;font-size:9.5px;letter-spacing:.24em;color:#5d6c86;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:11px 2px 2px}
+.tags i{font-style:normal;font-size:9.5px;letter-spacing:.04em;color:#8fa0bb;
+  padding:3px 7px;border-radius:4px;background:#182238;border:1px solid #24304a}
+.go2{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 0;margin-top:auto;padding-top:12px;
+  font-size:10.5px;letter-spacing:.18em;color:#5d6c86;font-weight:700}
+.go2 em{font-style:normal;transition:transform .3s,color .3s}
+.card:hover .go2 em{transform:translateX(4px);color:#e8edf6}
+.card:hover .go2{color:#8fa0bb}
+
+.foot{margin-top:44px;padding-top:22px;border-top:1px solid #182238;
+  font-size:11.5px;line-height:2;color:#5d6c86}
+.foot b{color:#8fa0bb;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">VOLLEYBALL · PLAYER PORTAL</div>
+  <h1>登录页，<span>六个方向</span></h1>
+  <p class="lead">
+    每一个都是能真的登录进去的页面，不是截图。点开任意一个：账号 <kbd>lwx</kbd> 密码 <kbd>213546</kbd> 走成功流程，
+    故意输错走失败反馈。手机上打开效果最好——按压、倾角、磁贴这几个细节在触摸屏上才对味。
+  </p>
+
+  <div class="hr"></div>
+
+  <div class="grid">
+
+    <a class="card" href="01-aurora.html">
+      <div class="ph"><iframe src="01-aurora.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta"><span class="no">01</span><span class="name">极光玻璃</span></div>
+      <div class="en">AURORA GLASS</div>
+      <div class="tags"><i>随指针倾斜</i><i>落点涟漪</i><i>雾气漂移</i></div>
+      <div class="go2"><span>点击进入</span><em>→</em></div>
+    </a>
+
+    <a class="card" href="02-night-court.html">
+      <div class="ph"><iframe src="02-night-court.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta"><span class="no">02</span><span class="name">球场夜灯</span></div>
+      <div class="en">NIGHT COURT</div>
+      <div class="tags"><i>顶灯跟手</i><i>灯管点亮</i><i>充能边框</i></div>
+      <div class="go2"><span>点击进入</span><em>→</em></div>
+    </a>
+
+    <a class="card" href="03-kinetic-type.html">
+      <div class="ph"><iframe src="03-kinetic-type.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta"><span class="no">03</span><span class="name">文字阶梯</span></div>
+      <div class="en">KINETIC TYPE</div>
+      <div class="tags"><i>巨字视差</i><i>逐字翻滚</i><i>乱码校验</i></div>
+      <div class="go2"><span>点击进入</span><em>→</em></div>
+    </a>
+
+    <a class="card" href="04-tilt-depth.html">
+      <div class="ph"><iframe src="04-tilt-depth.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta"><span class="no">04</span><span class="name">立体切片</span></div>
+      <div class="en">TILT &amp; DEPTH</div>
+      <div class="tags"><i>3D 悬浮</i><i>按键压入</i><i>碎片迸发</i></div>
+      <div class="go2"><span>点击进入</span><em>→</em></div>
+    </a>
+
+    <a class="card" href="05-ink-seal.html">
+      <div class="ph"><iframe src="05-ink-seal.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta"><span class="no">05</span><span class="name">印章水墨</span></div>
+      <div class="en">INK &amp; SEAL</div>
+      <div class="tags"><i>笔线生长</i><i>甩墨</i><i>盖章落款</i></div>
+      <div class="go2"><span>点击进入</span><em>→</em></div>
+    </a>
+
+    <a class="card" href="06-tactics.html">
+      <div class="ph"><iframe src="06-tactics.html" loading="lazy" tabindex="-1"></iframe></div>
+      <div class="meta"><span class="no">06</span><span class="name">战术板</span></div>
+      <div class="en">TACTICS BOARD</div>
+      <div class="tags"><i>磁贴可推</i><i>胶带纸卡</i><i>缝线按钮</i></div>
+      <div class="go2"><span>点击进入</span><em>→</em></div>
+    </a>
+
+  </div>
+
+  <div class="foot">
+    <b>如果要我挑</b>：<b>01</b> 最稳，和现有配色最贴、搬进 uni-app 也最快；<b>05</b> 最有记忆点，水墨和排球的反差是别人抄不走的；
+    <b>02</b> 最像一个球队的产品。三个都能落。<br>
+    <b>实现说明</b>：六个都是纯 HTML/CSS/JS，没有外部依赖，也没引 3D 库——因为要能一比一搬进 uni-app（Vue 3），
+    任何吃 WebGL 的方案在 H5 端都会变重。
+  </div>
+
+</div>
+</body>
+</html>

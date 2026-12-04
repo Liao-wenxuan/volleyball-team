@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>06 战术板 · 登录</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:#0d211d;color:#eef2ec;overflow:hidden;position:relative;
+  display:grid;place-items:center;
+}
+:root{--chalk:#eef2ec;--board:#0d211d;--chalk-dim:rgba(238,242,236,.45);--warm:#e0a86a}
+
+/* ══ 黑板 ══ */
+.board{position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(70% 55% at 30% 12%,rgba(120,190,160,.1),transparent 62%),
+    radial-gradient(60% 60% at 88% 88%,rgba(224,168,106,.08),transparent 62%),
+    linear-gradient(165deg,#14342d,#0b1c18 70%)}
+/* 粉笔网格：横竖各一道，间距 28px，压得很淡 */
+.board::before{content:"";position:absolute;inset:0;opacity:.5;
+  background-image:
+    linear-gradient(rgba(238,242,236,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(238,242,236,.055) 1px,transparent 1px);
+  background-size:28px 28px;
+  -webkit-mask-image:radial-gradient(circle at 50% 40%,#000 20%,transparent 80%);
+  mask-image:radial-gradient(circle at 50% 40%,#000 20%,transparent 80%)}
+/* 球场轮廓：画在黑板上的示意 */
+.court{position:fixed;left:50%;top:50%;width:min(520px,120vw);height:min(340px,80vh);
+  transform:translate(-50%,-50%) rotate(-8deg);z-index:0;opacity:.14;pointer-events:none}
+.court rect,.court line,.court circle{fill:none;stroke:#eef2ec;stroke-width:2}
+.court circle{stroke-dasharray:5 7}
+
+/* ══ 磁贴 ══ */
+.tokens{position:fixed;inset:0;z-index:1;pointer-events:none}
+.tk{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:800;
+  background:radial-gradient(circle at 34% 28%,#f7f9f4,#c9d3c9 62%,#9aa79b);
+  color:#22322c;box-shadow:0 6px 12px rgba(0,0,0,.45),inset 0 -2px 3px rgba(0,0,0,.18);
+  will-change:transform;transition:opacity .4s}
+.tk.you{background:radial-gradient(circle at 34% 28%,#f0b48e,#c4603e 62%,#9c4527);color:#fff}
+.tk.hide{opacity:0}
+.tk.burst{animation:burst .7s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes burst{to{transform:translate(var(--bx),var(--by)) scale(.4);opacity:0}}
+
+/* ══ 卡片：一张被胶带贴在板上的登记纸 ══ */
+.stage{position:relative;z-index:3;width:min(392px,100%);padding:24px 30px}
+.card{position:relative;background:#fbf8ef;color:#1e2a25;border-radius:5px;
+  padding:28px 24px 22px;transform:rotate(-1.1deg);
+  box-shadow:0 26px 44px -20px rgba(0,0,0,.7),0 2px 0 rgba(255,255,255,.12);
+  transition:transform .5s cubic-bezier(.34,1.4,.64,1),box-shadow .4s}
+/* 纸纹 */
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)' opacity='.28'/%3E%3C/svg%3E")}
+.tape{position:absolute;left:50%;top:-13px;width:104px;height:28px;transform:translateX(-50%) rotate(-2.5deg);
+  background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34));
+  box-shadow:0 2px 6px rgba(0,0,0,.18);border-left:1px solid rgba(255,255,255,.5);
+  border-right:1px solid rgba(255,255,255,.35)}
+.card.is-err{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{25%{transform:rotate(-1.1deg) translateX(-7px)}55%{transform:rotate(-.4deg) translateX(6px)}
+  80%{transform:rotate(-1.4deg) translateX(-3px)}}
+.card.ok{transform:rotate(0deg) scale(1.02);box-shadow:0 40px 70px -24px rgba(0,0,0,.8)}
+
+.ct{display:flex;align-items:flex-end;justify-content:space-between;
+  border-bottom:2px solid #1e2a25;padding-bottom:10px}
+.ct b{font-size:17px;letter-spacing:.2em;font-weight:900}
+.ct span{font-size:9px;letter-spacing:.24em;color:#8d978c}
+.roster{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:10px;letter-spacing:.14em;
+  color:#7c877c}
+.roster .dot{width:6px;height:6px;border-radius:50%;background:#2f7d5e}
+
+/* ══ 输入：横格纸上的填空 ══ */
+.field{position:relative;margin-top:22px}
+.field label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.26em;color:#8d978c;margin-bottom:6px}
+.field input{width:100%;height:38px;border:0;border-bottom:1.5px dashed #c3c9bd;background:transparent;
+  outline:none;font:inherit;font-size:16px;color:#1e2a25;letter-spacing:.04em;
+  transition:border-color .3s}
+.field input::placeholder{color:#b0b8ac;font-size:13px}
+.field input:focus{border-bottom:2px solid #2f7d5e}
+.field .ink{position:absolute;left:0;bottom:-1.5px;height:2px;width:100%;background:#2f7d5e;
+  transform:scaleX(0);transform-origin:left;transition:transform .42s cubic-bezier(.22,1,.36,1)}
+.field:focus-within .ink{transform:scaleX(1)}
+
+/* ══ 按钮：缝线标签 ══ */
+.cta{position:relative;margin-top:30px}
+.go{position:relative;width:100%;height:56px;border:0;cursor:pointer;background:#15352d;
+  color:#eaf2e9;font-family:inherit;overflow:hidden;
+  box-shadow:0 6px 0 #0a1a16,0 16px 26px -14px rgba(0,0,0,.8);
+  transition:transform .12s cubic-bezier(.2,.8,.3,1),box-shadow .12s}
+.go:active{transform:translateY(6px);box-shadow:0 0 0 #0a1a16}
+/* 内层虚线 = 缝线 */
+.go::before{content:"";position:absolute;inset:5px;border:1px dashed rgba(233,216,166,.45);
+  pointer-events:none;transition:border-color .25s}
+.go:active::before{border-color:rgba(233,216,166,.85)}
+.go .tx{position:relative;font-size:13px;font-weight:800;letter-spacing:.4em;text-indent:.4em;
+  transition:opacity .2s,transform .3s}
+.go.is-loading .tx{opacity:0;transform:translateY(-6px)}
+/* 加载：一排小圆点像战术推演 */
+.lds{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;
+  justify-content:center;gap:5px;opacity:0}
+.go.is-loading .lds{opacity:1}
+.lds i{width:8px;height:8px;border-radius:50%;background:#e9d8a6;opacity:.35;
+  animation:ld 1s ease-in-out infinite}
+.lds i:nth-child(2){animation-delay:.1s}.lds i:nth-child(3){animation-delay:.2s}
+.lds i:nth-child(4){animation-delay:.3s}
+@keyframes ld{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+
+.err{position:absolute;left:0;right:0;top:-20px;text-align:center;font-size:11px;font-weight:700;
+  color:#b8472f;opacity:0;transform:translateY(3px);transition:.2s}
+.err.on{opacity:1;transform:translateY(0)}
+
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px;
+  font-size:9.5px;letter-spacing:.1em;color:#9aa398}
+.foot b{color:#5d6a5e;font-weight:700}
+
+/* 成功：一道绿色章带划过 */
+.ribbon{position:absolute;left:-8%;right:-8%;top:44%;height:0;background:#2f7d5e;color:#fff;
+  display:grid;place-items:center;overflow:hidden;
+  transition:height .34s cubic-bezier(.22,1,.36,1),transform .5s}
+.ribbon.on{height:56px}
+.ribbon span{font-size:15px;font-weight:900;letter-spacing:.34em;text-indent:.34em;opacity:0;
+  transform:translateY(10px);transition:opacity .3s .12s,transform .4s .12s cubic-bezier(.34,1.56,.64,1)}
+.ribbon.on span{opacity:1;transform:translateY(0)}
+
+.back{position:fixed;left:16px;top:16px;z-index:30;font-size:12px;color:rgba(238,242,236,.7);
+  text-decoration:none;padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.12);transition:transform .18s,background .18s}
+.back:hover{transform:translateX(-2px);background:rgba(255,255,255,.14)}
+@media (max-width:420px){.back{left:10px;top:10px;padding:5px 11px;font-size:11px;opacity:.72}}
+</style>
+</head>
+<body>
+
+<div class="board"></div>
+<svg class="court" viewBox="0 0 520 340">
+  <rect x="10" y="10" width="500" height="320"/>
+  <line x1="260" y1="10" x2="260" y2="330"/>
+  <line x1="110" y1="10" x2="110" y2="330"/>
+  <line x1="410" y1="10" x2="410" y2="330"/>
+  <circle cx="260" cy="170" r="62"/>
+</svg>
+
+<div class="tokens" id="tokens">
+  <b class="tk" data-x="9"  data-y="13">1</b>
+  <b class="tk" data-x="88" data-y="9">2</b>
+  <b class="tk" data-x="0"  data-y="52">3</b>
+  <b class="tk" data-x="96" data-y="25" style="opacity:.9">4</b>
+  <b class="tk" data-x="13" data-y="87">5</b>
+  <b class="tk you" data-x="85" data-y="88">你</b>
+</div>
+
+<a class="back" href="index.html">‹ 全部方向</a>
+
+<div class="stage">
+  <div class="card" id="card">
+    <div class="tape"></div>
+    <div class="ct"><b>队员登记</b><span>ROSTER · 12</span></div>
+    <div class="roster"><span class="dot"></span><span>本赛季第 12 次签到</span></div>
+
+    <div class="field">
+      <label>姓　名</label>
+      <input id="user" type="text" placeholder="你的用户名" autocomplete="username" spellcheck="false">
+      <i class="ink"></i>
+    </div>
+
+    <div class="field">
+      <label>密　码</label>
+      <input id="pass" type="password" placeholder="你的密码" autocomplete="current-password">
+      <i class="ink"></i>
+    </div>
+
+    <div class="cta">
+      <div class="err" id="err">用户名或密码不对</div>
+      <button class="go" id="go" aria-label="登录">
+        <span class="tx">签 到</span>
+        <span class="lds"><i></i><i></i><i></i><i></i></span>
+      </button>
+    </div>
+
+    <div class="foot"><span>账号由教练发放</span><span>DEMO <b>lwx / 213546</b></span></div>
+
+    <div class="ribbon" id="ribbon"><span>已 入 场</span></div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const card = $('#card'), go = $('#go'), err = $('#err'), ribbon = $('#ribbon');
+const user = $('#user'), pass = $('#pass');
+const els = [...document.querySelectorAll('.tk')];
+
+/* ══════════ 磁贴物理 ══════════
+   每块磁贴有一个「原位」，被指针推开后靠弹簧拉回去。
+   弹簧 + 阻尼写成每帧一次，6 个元素的开销可以忽略；
+   比 CSS transition 好在于可以连续推、松手后的回弹是过冲的。 */
+const T = els.map((el) => ({
+  el, b: el,
+  hx: 0, hy: 0,          // 原位（px）
+  x: 0, y: 0, vx: 0, vy: 0,
+  free: false,
+}));
+let mouse = { x: -999, y: -999 };
+let busy = false;
+
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  T.forEach((t) => {
+    t.hx = (parseFloat(t.b.dataset.x) / 100) * W;
+    t.hy = (parseFloat(t.b.dataset.y) / 100) * H;
+    if (!t.init) { t.x = t.hx; t.y = t.hy; t.init = true; }
+  });
+}
+layout();
+addEventListener('resize', layout);
+
+addEventListener('pointermove', (e) => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+});
+addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+
+function phys() {
+  T.forEach((t) => {
+    if (t.free) return;
+    const dx = mouse.x - t.x;
+    const dy = mouse.y - t.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 118 && d > 0.1) {
+      const f = (1 - d / 118) * 1.9;
+      t.vx -= (dx / d) * f;
+      t.vy -= (dy / d) * f;
+    }
+    // 弹簧回原位 + 阻尼
+    t.vx += (t.hx - t.x) * 0.014;
+    t.vy += (t.hy - t.y) * 0.014;
+    t.vx *= 0.91; t.vy *= 0.91;
+    t.x += t.vx; t.y += t.vy;
+    t.el.style.transform = `translate3d(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px,0) rotate(${(t.vx * 1.6).toFixed(1)}deg)`;
+  });
+  requestAnimationFrame(phys);
+}
+requestAnimationFrame(phys);
+
+/* 成功时磁贴全部爆开，再复位 */
+function burst() {
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  T.forEach((t, i) => {
+    t.free = true;
+    const a = Math.atan2(t.y - cy, t.x - cx) + (Math.random() - .5) * .6;
+    const r = 160 + Math.random() * 180;
+    t.el.style.setProperty('--bx', (Math.cos(a) * r).toFixed(0) + 'px');
+    t.el.style.setProperty('--by', (Math.sin(a) * r).toFixed(0) + 'px');
+    t.el.style.animationDelay = (i * 40) + 'ms';
+    t.el.classList.add('burst');
+  });
+}
+function resetTokens() {
+  T.forEach((t) => {
+    t.free = false;
+    t.el.classList.remove('burst');
+    t.el.style.animationDelay = '';
+    t.x = t.hx; t.y = t.hy; t.vx = t.vy = 0;
+  });
+}
+
+let busyLock = false;
+function fail(msg) {
+  err.textContent = msg;
+  err.classList.add('on');
+  card.classList.remove('is-err');
+  void card.offsetWidth;
+  card.classList.add('is-err');
+  // 磁贴被「吓」开
+  T.forEach((t) => {
+    const a = Math.atan2(t.y - innerHeight / 2, t.x - innerWidth / 2);
+    t.vx += Math.cos(a) * 9;
+    t.vy += Math.sin(a) * 9;
+  });
+  setTimeout(() => { err.classList.remove('on'); card.classList.remove('is-err'); }, 2600);
+}
+go.addEventListener('click', async () => {
+  if (busyLock) return;
+  err.classList.remove('on');
+  if (!user.value.trim()) return fail('先写名字');
+  if (!pass.value) return fail('密码没填');
+
+  busyLock = true;
+  go.classList.add('is-loading');
+  await new Promise((r) => setTimeout(r, 1150));
+  go.classList.remove('is-loading');
+
+  if (pass.value !== '213546') {
+    busyLock = false;
+    return fail('名字或密码不对');
+  }
+  card.classList.add('ok');
+  burst();
+  await new Promise((r) => setTimeout(r, 340));
+  ribbon.classList.add('on');
+  await new Promise((r) => setTimeout(r, 2200));
+  ribbon.classList.remove('on');
+  card.classList.remove('ok');
+  resetTokens();
+  busyLock = false;
+});
+
+</script>
+</body>
+</html>
