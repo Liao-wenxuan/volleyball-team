@@ -741,13 +741,18 @@
 
   /* ── 账号管理（admin 全部 / coach 只管队员） ──
    * 没有注册，所以这里是新人进入系统的唯一通道：
-   * 建号 → 一次性展示初始密码 → 对方首登强制改密。 */
-  function showSecret(title, username, pwd) {
+   * 建号 → 一次性展示初始密码 → 对方首登强制改密。
+   * 例外是队员：账号就是姓名、密码就是队服号码，两个都不需要抄，也就不用改。 */
+  function showSecret(title, username, pwd, isPlayer) {
     const body = `<div class="cloud-account">
-      <p class="form-note">把下面这组账号密码发给对方（微信直接粘）。密码只显示这一次，关掉就查不到了，忘了只能重置。</p>
+      <p class="form-note">${
+        isPlayer
+          ? '账号是姓名、密码是队服号码，直接告诉本人就行，不用抄。'
+          : '把下面这组账号密码发给对方（微信直接粘）。密码只显示这一次，关掉就查不到了，忘了只能重置。'
+      }</p>
       <div class="secret-box">
-        <div><small>用户名</small><b>${escHtml(username)}</b></div>
-        <div><small>初始密码</small><b class="mono">${escHtml(pwd)}</b></div>
+        <div><small>${isPlayer ? '姓名（账号）' : '用户名'}</small><b>${escHtml(username)}</b></div>
+        <div><small>${isPlayer ? '队服号码（密码）' : '初始密码'}</small><b class="mono">${escHtml(pwd)}</b></div>
       </div>
       <div class="form-foot">
         <button type="button" class="btn btn-primary" id="copySecret">复制账号密码</button>
@@ -756,7 +761,9 @@
     </div>`;
     hooks.openModal(title, body, { mid: true });
     document.getElementById('copySecret').onclick = async () => {
-      const text = `【排球队管理】\n用户名：${username}\n初始密码：${pwd}\n登录地址：${location.origin}\n首次登录会让你改密码。`;
+      const text = isPlayer
+        ? `【排球队管理】\n账号：${username}\n密码：${pwd}（队服号码）\n登录地址：${location.origin}`
+        : `【排球队管理】\n用户名：${username}\n初始密码：${pwd}\n登录地址：${location.origin}\n首次登录会让你改密码。`;
       try {
         await navigator.clipboard.writeText(text);
         hooks.toast('已复制，直接粘到微信里');
@@ -818,9 +825,9 @@
       <div class="cloud-section">账号（${accounts.length}）</div>
       ${rows || '<p class="form-note">还没有其他账号。</p>'}
       <div class="cloud-section">发放新账号</div>
-      <p class="form-note">队员看数据<b>不用发账号</b>了：去「分享队伍动态」点「下载档案文件」发给队员就行。下面的「队员」身份只留给老账号场景。</p>
+      <p class="form-note">队员看数据<b>不用发账号</b>了：去「分享队伍动态」点「下载档案文件」发给队员就行。下面的「队员」身份只留给老账号场景。真要给队员开账号时，<b>账号自动用姓名、密码自动用队服号码</b>。</p>
       <form id="accForm"><div class="form-grid">
-        ${field('用户名', '<input name="username" required autocapitalize="none" spellcheck="false" placeholder="学号或姓名拼音">')}
+        <div class="field full" id="accUserField"><label>用户名</label><input name="username" autocapitalize="none" spellcheck="false" placeholder="学号或姓名拼音"></div>
         ${field('姓名', '<input name="name" required maxlength="20" placeholder="张辰">')}
         <div class="field full"><label>身份</label><select name="role">${roleOpts}</select></div>
         <div class="field full"><label>对应球员 <small>（队员必选，队员端靠它知道「我是谁」）</small></label>
@@ -837,10 +844,18 @@
     hooks.openModal('账号管理', body, { mid: true });
     document.getElementById('accountsBack').onclick = openAccount;
 
-    // 只有队员才需要选球员
+    // 只有队员才需要选球员；也只有教练/管理员才要想用户名
     const roleSel = document.querySelector('#accForm [name=role]');
     const playerWrap = document.querySelector('#accForm [name=playerId]').closest('.field');
-    const syncPlayerField = () => { playerWrap.hidden = roleSel.value !== 'player'; };
+    const userWrap = document.getElementById('accUserField');
+    const userInput = userWrap.querySelector('input');
+    const syncPlayerField = () => {
+      const isPlayer = roleSel.value === 'player';
+      playerWrap.hidden = !isPlayer;
+      // 队员的账号就是姓名，这一栏收起来，免得有人以为要另起一个用户名
+      userWrap.hidden = isPlayer;
+      userInput.required = !isPlayer;
+    };
     roleSel.onchange = syncPlayerField;
     syncPlayerField();
 
@@ -850,18 +865,20 @@
       const fd = new FormData(form);
       const err = document.getElementById('accErr');
       const btn = document.getElementById('accCreate');
+      const uname = String(fd.get('username') || '').trim().toLowerCase();
       const payload = {
-        username: String(fd.get('username') || '').trim().toLowerCase(),
         name: String(fd.get('name') || '').trim(),
         role: String(fd.get('role') || 'player')
       };
+      // 队员不填用户名：服务器会拿球员档案上的姓名当账号
+      if (uname) payload.username = uname;
       if (payload.role === 'player') payload.playerId = String(fd.get('playerId') || '');
       btn.disabled = true;
       btn.textContent = '生成中…';
       err.hidden = true;
       try {
         const r = await api('/api/accounts', { method: 'POST', body: payload });
-        showSecret('账号已生成', r.account.username, r.initialPassword);
+        showSecret('账号已生成', r.account.username, r.initialPassword, r.account.role === 'player');
         if (payload.role === 'player' && payload.playerId && hooks.renderAll) hooks.renderAll();
       } catch (ex) {
         err.hidden = false;
@@ -875,13 +892,16 @@
       btn.onclick = async () => {
         const ok = await hooks.confirm({
           title: '重置密码',
-          message: `给「${btn.dataset.name}」生成一个新的初始密码？旧密码立即失效，对方下次登录要重新设密码。`,
+          message: `给「${btn.dataset.name}」重置密码？旧密码立即失效。${
+            accounts.find((a) => a.id === btn.dataset.reset)?.role === 'player' ? '队员的密码会回到队服号码。' : '对方下次登录要重新设密码。'
+          }`,
           ok: '重置'
         });
         if (!ok) return;
         try {
+          const target = accounts.find((a) => a.id === btn.dataset.reset);
           const r = await api(`/api/accounts/${btn.dataset.reset}/reset-password`, { method: 'POST' });
-          showSecret('新密码已生成', accounts.find((a) => a.id === btn.dataset.reset).username, r.initialPassword);
+          showSecret('新密码已重置', target.username, r.initialPassword, target.role === 'player');
         } catch (err) {
           hooks.toast(err.message, 'warn');
         }
