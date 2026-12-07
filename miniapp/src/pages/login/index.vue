@@ -180,6 +180,18 @@ const recoiling = ref(false);
 const success = ref(false);
 const successName = ref('');
 
+/**
+ * 浏览器/密码管理器的自动填充只改 DOM 的 value，不发 input 事件，
+ * uni 的 v-model 收不到 —— .filled 就不生效，浮动标签于是压在填好的内容上。
+ * 从原生 input 反读一次；只在模型为空时补，避免覆盖用户正在敲的字。
+ */
+function syncNativeValues() {
+  if (typeof document === 'undefined') return;
+  const els = document.querySelectorAll<HTMLInputElement>('.field .uni-input-input');
+  if (els[0]?.value && !username.value) username.value = els[0].value;
+  if (els[1]?.value && !password.value) password.value = els[1].value;
+}
+
 /* ══════════════ 倾斜引擎 ══════════════ */
 
 const deckStyle = ref('--rx:0;--ry:0;--gx:50%;--gy:42%');
@@ -372,6 +384,14 @@ onMounted(() => {
   if (typeof document === 'undefined') return;
   document.addEventListener('pointermove', onPointer);
   document.documentElement.addEventListener('pointerleave', onPointerLeave);
+
+  // Chrome/Safari 自动填充会触发 :-webkit-autofill 的 animationstart，
+  // 这是唯一能立刻知道「有人替我填好了」的钩子；定时器兜住不触发的浏览器。
+  document.querySelectorAll<HTMLInputElement>('.field .uni-input-input').forEach((el) => {
+    el.addEventListener('animationstart', syncNativeValues);
+    el.addEventListener('change', syncNativeValues);
+  });
+  [80, 400, 1200].forEach((ms) => setTimeout(syncNativeValues, ms));
 });
 
 onUnmounted(() => {
@@ -438,6 +458,8 @@ function sleep(ms: number) {
 
 async function submit() {
   if (loading.value) return;
+  // 提交前再捞一次：就算标签还没浮起来，填好的内容也得能登进去
+  syncNativeValues();
   err.value = '';
   pressed.value = false;
 
