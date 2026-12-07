@@ -388,6 +388,9 @@ onMounted(() => {
   // Chrome/Safari 自动填充会触发 :-webkit-autofill 的 animationstart，
   // 这是唯一能立刻知道「有人替我填好了」的钩子；定时器兜住不触发的浏览器。
   document.querySelectorAll<HTMLInputElement>('.field .uni-input-input').forEach((el) => {
+    // uni 把 placeholder 渲染成一个 div，原生 input 上没这个属性，
+    // :placeholder-shown 就永远不成立。补一个空格占位符给上面的 CSS :has() 用。
+    if (!el.hasAttribute('placeholder')) el.setAttribute('placeholder', ' ');
     el.addEventListener('animationstart', syncNativeValues);
     el.addEventListener('change', syncNativeValues);
   });
@@ -802,8 +805,15 @@ async function submit() {
   pointer-events: none;
   transition: top 0.3s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.3s, color 0.3s, letter-spacing 0.3s;
 }
+/*
+ * 第三条靠 CSS 自己看原生 input 有没有值，不依赖 Vue 的 v-model：
+ * 有的浏览器（尤其 iOS/微信内的密码管理器）填充得又晚又不发任何事件，
+ * animationstart 也未必来。占位符是空格，:placeholder-shown 在「空」时成立，
+ * 所以 :not(:placeholder-shown) 就是「里面真有东西」——包括 autofill。
+ */
 .field:focus-within .lab,
-.field.filled .lab {
+.field.filled .lab,
+.field:has(.uni-input-input:not(:placeholder-shown)) .lab {
   top: 16rpx;
   font-size: 18rpx;
   letter-spacing: 0.2em;
