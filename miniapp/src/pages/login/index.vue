@@ -28,7 +28,15 @@
           <view class="bar" style="height: 88%" />
         </view>
 
-        <view class="card" :class="{ 'is-err': recoiling, ok: success }">
+        <view
+          class="card"
+          :class="{ 'is-err': recoiling, ok: success }"
+          @touchstart="holdTilt"
+          @touchend="releaseTilt"
+          @touchcancel="releaseTilt"
+          @mousedown="holdTilt"
+          @mouseup="releaseTilt"
+        >
           <view class="glare" />
 
           <view class="head">
@@ -47,7 +55,7 @@
           <text class="h1">今天也<text class="accent">练一练</text></text>
           <text class="sub">登录后查看本周训练与请假记录</text>
 
-          <view class="field" :class="{ filled: username.length > 0 }">
+          <view class="field" :class="{ filled: username.length > 0 }" @tap="focusField(0)">
             <input
               v-model="username"
               class="input"
@@ -60,7 +68,7 @@
             <text class="lab">姓名</text>
           </view>
 
-          <view class="field" :class="{ filled: password.length > 0 }">
+          <view class="field" :class="{ filled: password.length > 0 }" @tap="focusField(1)">
             <input
               v-model="password"
               class="input"
@@ -204,7 +212,14 @@ const clampN = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 // 甩动弹簧：外力给速度，弹簧拉回原位，阻尼吃掉余振
 let svx = 0, svy = 0, sx = 0, sy = 0;
 
+// 手指正按在卡片上时冻结倾斜：3D 一直在微动，按下到抬起之间按钮会从指腹底下
+// 溜走，touch 起点/终点落在不同元素，iOS 直接不派发 tap（点了没反应）。
+// 冻结时把卡片钉在当前角度，松手再恢复跟随。
+let frozen = false;
+let releaseTimer = 0;
+
 function frame() {
+  if (frozen) { rafId = 0; return; }
   cx += (tx - cx) * 0.11;
   cy += (ty - cy) * 0.11;
 
@@ -233,7 +248,32 @@ function frame() {
 }
 
 function kick() {
-  if (!rafId) rafId = requestAnimationFrame(frame);
+  if (!rafId && !frozen) rafId = requestAnimationFrame(frame);
+}
+
+/** 手指/鼠标按到卡片上：立刻停住 rAF，把倾斜钉在当前角度，按钮不再从指腹下溜走 */
+function holdTilt() {
+  frozen = true;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+}
+
+/**
+ * 松手后延迟恢复。不立刻解冻：立刻恢复会让卡片在 touchend→click 之间又开始动，
+ * 等于把刚才修的问题重现一遍。140ms 够 tap 派发完，人眼又感觉不到卡。
+ */
+function releaseTilt() {
+  setTimeout(() => {
+    frozen = false;
+    // 冻结期间陀螺仪数据仍在到，tx/ty 已经攒着新角度；重新 kick 一次接上
+    kick();
+  }, 140);
+}
+
+/** 点输入框的任意位置（含浮动标签）都把焦点送到真正的原生 input */
+function focusField(index: number) {
+  if (typeof document === 'undefined') return;
+  const el = document.querySelectorAll<HTMLInputElement>('.field .uni-input-input')[index];
+  el?.focus();
 }
 
 /* ── 输入源 A：指针（桌面预览 / 没有陀螺仪的手机） ── */
@@ -585,6 +625,7 @@ async function submit() {
   background: radial-gradient(50% 50% at 50% 50%, rgba(20, 33, 61, 0.42), transparent 72%);
   filter: blur(16px);
   transform: translate3d(calc(var(--ry, 0) * -1.4px), calc(var(--rx, 0) * 1.2px), -40px);
+  pointer-events: none;
 }
 
 /*
@@ -606,6 +647,8 @@ async function submit() {
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
   transition: opacity 0.3s ease;
+  /* 纯装饰：倾斜时可能飘到按钮/输入框上方，绝不能抢走点击 */
+  pointer-events: none;
 }
 .chip-t {
   font-size: 26rpx;
