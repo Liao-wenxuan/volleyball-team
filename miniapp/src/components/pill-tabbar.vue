@@ -36,8 +36,9 @@
  * 药丸 tabBar：spring 滑动 + 圆角托底。
  *
  * 设计决策（面试可讲）：
- * - 药丸只托图标不吞文字：108rpx 宽、65rpx 高，圆角托在图标背后。
- *   上一版做成整行深色块，把文字压住了 —— 这次从那次失败里改的。
+ * - 药丸是实心深蓝块（design-explore/wave2/14 药丸滑块.html 的定稿）：
+ *   96rpx 宽、76rpx 高，圆角 30rpx，带投影，选中项图标+文字反白。
+ *   曾经把它做成 6% 透明淡底，深色主题上等于隐形 —— 那版被用户当场抓包。
  * - spring 用 cubic-bezier(0.34,1.56,0.64,1)：带 5-10% 过冲，物理回弹感，
  *   比 linear / ease 更像真实物件。
  * - 图标用 currentColor：切深浅主题只换 CSS 变量，不用 JS 改四份 SVG。
@@ -60,7 +61,8 @@ const tabs = [
   { path: '/pages/ai/index', text: 'AI' }
 ];
 
-const indLeft = computed(() => `calc(${props.current * 25}% + 5.3%)`);
+// 药丸宽 168rpx，每格 187.5rpx，居中左边距 = (187.5-168)/2 = 9.75rpx = 整条的 1.3%
+const indLeft = computed(() => `calc(${props.current * 25}% + 1.3%)`);
 
 function go(t: (typeof tabs)[number], i: number) {
   if (i === props.current) return;
@@ -101,8 +103,9 @@ function go(t: (typeof tabs)[number], i: number) {
   transition: color 0.25s ease-out;
   z-index: 1;
 }
-.tab.on { color: #14213d; font-weight: 700; }
-.theme-dark .tab.on { color: #f2f4f8; }
+/* 选中项在实心药丸上，必须反白才看得清 */
+.tab.on { color: #fff; font-weight: 700; }
+.theme-dark .tab.on { color: #fff; }
 
 .ico {
   width: 46rpx;
@@ -122,8 +125,8 @@ function go(t: (typeof tabs)[number], i: number) {
   stroke-linejoin: round;
 }
 .tab.on .ico { transform: translateY(-4rpx) scale(1.08); }
-.tab.on .ico svg { stroke: #a6402c; }
-.theme-dark .tab.on .ico svg { stroke: #e0714f; }
+.tab.on .ico svg { stroke: #fff; }
+.theme-dark .tab.on .ico svg { stroke: #fff; }
 
 .lbl { line-height: 1; }
 
@@ -143,16 +146,26 @@ function go(t: (typeof tabs)[number], i: number) {
   font-weight: 700;
 }
 
-/* 药丸只托图标：108rpx 宽（750rpx 的 14.4%）、65rpx 高 */
+/*
+ * 实心药丸：96rpx 宽、76rpx 高，托住图标+文字整块（选中项反白）。
+ * 设计稿 width=tab宽-8px、height=56px 在 390px 屏上≈(tab格-4px)/112px。
+ * 换算到 rpx：格宽=750/4=187.5rpx，药丸 168rpx（两侧各留 9.75rpx）。
+ */
 .ind {
   position: absolute;
-  top: 24rpx;
-  width: 108rpx;
-  height: 65rpx;
-  border-radius: 33rpx;
-  background: rgba(20, 33, 61, 0.06);
+  top: 12rpx;
+  left: 0;
+  width: 168rpx;
+  height: 124rpx;
+  border-radius: 38rpx;
+  background: #14213d;
+  box-shadow: 0 16rpx 36rpx rgba(21, 39, 71, 0.28);
   z-index: 0;
-  transition: left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 0.25s ease;
 }
-.theme-dark .ind { background: rgba(143, 169, 214, 0.12); }
+.theme-dark .ind {
+  background: #2b3d5f;
+  box-shadow: 0 16rpx 36rpx rgba(0, 0, 0, 0.45);
+}
 </style>
